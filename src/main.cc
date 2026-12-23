@@ -78,6 +78,7 @@
 #include "runtime/session_log.h"
 #include "runtime/running_instance.h"
 #include "runtime/server_info_overlay.h"
+#include "ui/game_menu.h"
 #include "runtime/settings_launcher.h"
 #include "runtime/roblox_cache.h"
 #include "runtime/android_device_id.h"
@@ -2080,6 +2081,7 @@ int main(int argc, char* argv[]) {
       !isolated_canary) {
     // Listen only after re-exec, preflight, and bridge setup, so an ACK cannot
     // precede a known startup failure. Isolated canaries expose no endpoint.
+    nightcap::ui::InstallGameMenu(paths.config_file());
     mocktail::runtime::SetShowLocationHandler(
         &mocktail::runtime::ServerInfoOverlay::ShowLocationAgain);
     mocktail::Status broker_status =

@@ -33,6 +33,7 @@
 #include "runtime/memory_limit.h"
 #include "runtime/owned_pthread.h"
 #include "window/fill_screen.h"
+#include "window/host_event_hook.h"
 #include "window/host_surface_commit_gate.h"
 #include "window/input_pump_pacer.h"
 #include "window/main_thread_command_gate.h"
@@ -221,6 +222,7 @@ static std::shared_ptr<WindowPointerCaptureOwner> g_pointer_capture_owner;
 static std::unique_ptr<graphics::GlesTextOverlayCompositor> g_gles_text_overlay;
 static bool g_auto_angle_retry_attempted = false;
 static std::filesystem::path g_window_state_path;
+static HostEventHook g_host_event_hook = nullptr;
 
 // Keeps the owner alive past a concurrent Shutdown on the SDL thread.
 static std::shared_ptr<WindowPointerCaptureOwner> SharedPointerCaptureOwner() {
@@ -1109,6 +1111,8 @@ bool RetryWithAutoAngleFallback(int width, int height, const char* title,
   setenv("MOCKTAIL_GRAPHICS_BACKEND", "angle-vulkan", 1);
   return Init(width, height, title);
 }
+
+void SetHostEventHook(HostEventHook hook) { g_host_event_hook = hook; }
 
 Status ConfigureWindowStatePersistence(const std::filesystem::path& path) {
   if (g_state.initialised) {
@@ -2761,7 +2765,10 @@ bool PumpEvents() {
       MarkWindowStateDirty(fullscreen_changed);
     }
 
-    const bool fullscreen_shortcut = HandleFullscreenShortcut(event);
+    const bool host_event =
+        HandleFullscreenShortcut(event) ||
+        (g_host_event_hook != nullptr && g_state.sdl_window != nullptr &&
+         g_host_event_hook(event, g_state.sdl_window));
     platform::PlatformEvent platform_event;
     const bool converted =
         platform::ConvertSdlEvent(g_state.sdl_window, event, &platform_event);
@@ -2823,7 +2830,7 @@ bool PumpEvents() {
         }
       }
     }
-    if (converted && !fullscreen_shortcut) {
+    if (converted && !host_event) {
       if (event.type == SDL_EVENT_MOUSE_MOTION) {
         // Before coalescing, so each SDL event is traced as it arrived, and
         // before the release delta is dropped, so the trace shows it.
@@ -2867,7 +2874,7 @@ bool PumpEvents() {
         g_platform_event_observer.Notify(platform_event);
       }
     }
-    if (converted && !fullscreen_shortcut && event.type == SDL_EVENT_KEY_DOWN &&
+    if (converted && !host_event && event.type == SDL_EVENT_KEY_DOWN &&
         !event.key.repeat &&
         (event.key.scancode == SDL_SCANCODE_LSHIFT ||
          event.key.scancode == SDL_SCANCODE_RSHIFT) &&
@@ -2877,7 +2884,8 @@ bool PumpEvents() {
       fprintf(stderr,
               "  [input] SDL shift-lock pointer capture update failed\n");
     }
-    if ((event.type == SDL_EVENT_MOUSE_BUTTON_DOWN ||
+    if (!host_event &&
+        (event.type == SDL_EVENT_MOUSE_BUTTON_DOWN ||
          event.type == SDL_EVENT_MOUSE_BUTTON_UP) &&
         event.button.button == SDL_BUTTON_RIGHT &&
         g_pointer_capture_owner != nullptr &&

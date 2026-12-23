@@ -579,7 +579,11 @@ const std::vector<SettingsPage>& SettingsPages() {
                  },
                  "normal",
                  {}},
-            }},
+            },
+            {},
+            {},
+            false,
+            "In the game, press F8 to change these and the overlay."},
            {"Window",
             {
                 {"window.width", "Width",

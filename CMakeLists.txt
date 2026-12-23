@@ -845,7 +845,7 @@ target_compile_definitions(mocktail_legacy_runtime PRIVATE
   "MOCKTAIL_DEFAULT_COMPATIBILITY_MANIFEST=\"${MOCKTAIL_DEFAULT_COMPATIBILITY_MANIFEST}\""
 )
 
-add_executable(mocktail src/main.cc)
+add_executable(mocktail src/main.cc src/ui/game_menu.cc)
 target_include_directories(mocktail PRIVATE include src)
 mocktail_apply_compile_options(mocktail)
 target_compile_definitions(mocktail PRIVATE
