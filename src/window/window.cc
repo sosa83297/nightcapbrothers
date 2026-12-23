@@ -32,6 +32,7 @@
 #include "mocktail/platform/sdl_window_icon.h"
 #include "runtime/memory_limit.h"
 #include "runtime/owned_pthread.h"
+#include "window/fill_screen.h"
 #include "window/host_surface_commit_gate.h"
 #include "window/input_pump_pacer.h"
 #include "window/main_thread_command_gate.h"
@@ -315,7 +316,9 @@ bool IsDisabledEnv(const char* name) {
 }
 
 bool WindowStatePersistenceSuppressed() {
-  return IsEnabledEnv("MOCKTAIL_RESIZE_READINESS") ||
+  // Fill screen always starts fullscreen. Saving that would leave the window
+  // fullscreen once the option is off.
+  return FillScreenEnabled() || IsEnabledEnv("MOCKTAIL_RESIZE_READINESS") ||
          IsEnabledEnv("MOCKTAIL_FULLSCREEN_READINESS") ||
          IsEnabledEnv("MOCKTAIL_INPUT_READINESS") ||
          IsEnabledEnv("MOCKTAIL_AUTO_EXIT_AFTER_PRESENT_MS");
@@ -1148,7 +1151,7 @@ bool Init(int width, int height, const char* title) {
   g_state.persisted_window.configured_width = requested_width;
   g_state.persisted_window.configured_height = requested_height;
   g_state.persisted_window.has_configured_size = true;
-  g_state.restored_fullscreen_sync_pending = false;
+  g_state.restored_fullscreen_sync_pending = FillScreenEnabled();
   if (g_state.state_persistence_active) {
     const WindowStateLoadResult restored = LoadWindowState(g_window_state_path);
     if (!restored) {
@@ -1229,6 +1232,7 @@ bool Init(int width, int height, const char* title) {
     ApplyMinimumWindowSize(g_state.sdl_window);
     ApplyRestoredWindowPosition();
     ApplyRestoredWindowMaximization(g_state.sdl_window, presentation);
+    if (FillScreenEnabled()) FillScreen(g_state.sdl_window, width, height);
     g_state.direct_vulkan = true;
     g_state.initialised = true;
     ResolveNativeWindowHandle();
@@ -1399,6 +1403,7 @@ bool Init(int width, int height, const char* title) {
   ApplyMinimumWindowSize(g_state.sdl_window);
   ApplyRestoredWindowPosition();
   ApplyRestoredWindowMaximization(g_state.sdl_window, presentation);
+  if (FillScreenEnabled()) FillScreen(g_state.sdl_window, width, height);
   fprintf(stderr, "  [window] SDL3 window created (%dx%d)\n", width, height);
   ShowWindowAccordingToStartupMode();
 

@@ -238,6 +238,7 @@ bool ValidateAndMap(const ValueMap& yaml, ValueMap* environment,
        "window.title",
        "window.high_dpi",
        "window.close_on_leave",
+       "window.fill_screen",
        "input.touch_enabled",
        "input.raw_mouse",
        "input.system_cursor",
@@ -878,6 +879,7 @@ bool ValidateAndMap(const ValueMap& yaml, ValueMap* environment,
            // Only the settings window reads it.
            {"launcher.check_servers", "NIGHTCAP_CHECK_SERVERS"},
            {"window.close_on_leave", "NIGHTCAP_CLOSE_ON_LEAVE"},
+           {"window.fill_screen", "NIGHTCAP_FILL_SCREEN"},
            // Only the settings window reads it.
            {"vr.play_button", "NIGHTCAP_VR_PLAY_BUTTON"},
            {"integrations.discord_rpc.show_place_name",
@@ -1372,6 +1374,8 @@ bool ExportRuntimeConfigEnvironment(const RuntimeConfig& config,
                           config.window().high_dpi ? "1" : "0", error) &&
       SetEnvironmentValue("NIGHTCAP_CLOSE_ON_LEAVE",
                           config.close_on_leave() ? "1" : "0", error) &&
+      SetEnvironmentValue("NIGHTCAP_FILL_SCREEN",
+                          config.fill_screen() ? "1" : "0", error) &&
       SetEnvironmentValue(
           "MOCKTAIL_TOUCH_MODE",
           config.input_capabilities().touch_enabled ? "on" : "off", error) &&

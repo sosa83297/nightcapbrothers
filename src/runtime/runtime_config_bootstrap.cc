@@ -202,6 +202,9 @@ overlay:
   # Booleans (default: false): keep the frame rate and ping on screen in game.
   fps: false
   ping: false
+  # Boolean (default: false): also show processor use, memory in use and
+  # frame time.
+  performance: false
   # String (default: bottom_left): where the frame rate and ping go:
   # top_center, top_right, bottom_left, bottom_center, or bottom_right.
   position: bottom_left
@@ -260,6 +263,9 @@ window:
   # Boolean (default: false): close Nightcap when you leave a game, instead of
   # going back to the Roblox home screen. Switching games does not count.
   close_on_leave: false
+  # Boolean (default: false): start in fullscreen with the screen itself set to
+  # width x height, so a small picture is stretched over the whole screen.
+  fill_screen: false
 
 network:
   # Boolean (default: false): follow the host HTTP/SOCKS5 proxy and

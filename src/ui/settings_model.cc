@@ -544,7 +544,8 @@ const std::vector<SettingsPage>& SettingsPages() {
                  {}},
                 {"resolution",
                  "Resolution",
-                 "Window size. Fullscreen always uses the screen's size.",
+                 "Picture size. Smaller is faster. Changes after the game "
+                 "restarts.",
                  SettingKind::kResolution,
                  {
                      {"320x240", "320 x 240 (tiny)"},
@@ -557,6 +558,14 @@ const std::vector<SettingsPage>& SettingsPages() {
                      {"1366x768", "1366 x 768"},
                  },
                  "1280x720",
+                 {}},
+                {"window.fill_screen",
+                 "Fill the screen",
+                 "Stretches a small resolution over the whole screen. Faster, "
+                 "but blurry. F11 leaves. Changes after the game restarts.",
+                 SettingKind::kToggle,
+                 {},
+                 "false",
                  {}},
                 {"texture_quality",
                  "Texture quality",
