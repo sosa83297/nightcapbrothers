@@ -14,6 +14,9 @@
 #include "plugins/prefs.h"
 #include "ui/plugins_page_model.h"
 
+// Last: it wraps the GTK calls that show text.
+#include "translated_gtk.h"
+
 namespace mocktail {
 namespace ui {
 namespace {

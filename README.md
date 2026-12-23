@@ -1,4 +1,5 @@
 <!-- Modified by vii from komaruworld/mocktail. See "About this fork" below. -->
+<!-- Modified by NightcapBrothers. -->
 # NightcapBrothers
 
 NightcapBrothers is a modified version of
@@ -8,9 +9,23 @@ contributors, which is itself a fork of
 the original work goes to their authors. It stays under the
 [Apache License 2.0](LICENSE).
 
-What changed here: resolution and texture quality drop-downs, processor,
-memory and frame time on screen, and the visible name. The text below is
-Nightcap's own README.
+[Leia em português](README.pt-BR.md)
+
+NightcapBrothers is not official. It is not made, approved or supported by
+Roblox Corporation, and it does not include Roblox.
+
+What changed here:
+
+- The launcher opens first, in purple and green. You can pick both colours.
+- English and Brazilian Portuguese, in Settings > Appearance > Language.
+- Potato mode: one switch for the lightest graphics, and back.
+- Resolution from 320x240, filling the whole screen, and texture quality.
+- A menu inside the game, on F8.
+- Processor, memory and frame time on screen.
+- No VR or Performance pages. GameMode and MangoHud are on the Game page.
+
+The text below is Nightcap's own README. Its downloads and install commands are
+for the original Nightcap, not for NightcapBrothers.
 
 ---
 <div align="center">

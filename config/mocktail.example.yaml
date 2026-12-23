@@ -47,6 +47,9 @@ launcher:
   # home_background_image: /home/you/Pictures/dusk.jpg
   # Integer 50-100 (default: 100): the launcher window's opacity in percent.
   window_opacity: 100
+  # String (default: en): the language of the windows and the F8 menu. en or
+  # pt_BR (Brazilian Portuguese).
+  # language: pt_BR
   # Colours in quotes (defaults: "#6200ea" and "#00c853"): the launcher's and
   # the in-game menu's two colours.
   # main_color: "#6200ea"

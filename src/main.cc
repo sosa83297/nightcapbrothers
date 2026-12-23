@@ -79,6 +79,7 @@
 #include "runtime/running_instance.h"
 #include "runtime/server_info_overlay.h"
 #include "ui/game_menu.h"
+#include "ui/translate.h"
 #include "runtime/settings_launcher.h"
 #include "runtime/roblox_cache.h"
 #include "runtime/android_device_id.h"
@@ -1057,6 +1058,7 @@ int main(int argc, char* argv[]) {
   }
   const std::shared_ptr<const mocktail::runtime::Environment> unexported =
       mocktail::runtime::CopyProcessEnvironment();
+  nightcap::ui::ExportLanguage(paths.config_file());
   // Taken before the settings are read, so a save made during the update or
   // while Roblox loads still reaches the running game.
   const mocktail::runtime::OverlayConfigReloader::Baseline overlay_baseline =

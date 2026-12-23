@@ -33,6 +33,9 @@
 #include "ui/launcher_model.h"
 #include "ui/settings_model.h"
 
+// Last: it wraps the GTK calls that show text.
+#include "translated_gtk.h"
+
 namespace nightcap::ui {
 
 using namespace mocktail::ui;
@@ -407,7 +410,7 @@ bool SwitchOn(const Setting& setting, const std::string& value) {
 std::vector<std::string> ChoiceTexts(const Setting& setting, const std::string& value,
                                      guint* selected) {
   std::vector<std::string> labels;
-  for (const SettingChoice& choice : setting.choices) labels.emplace_back(choice.label);
+  for (const SettingChoice& choice : setting.choices) labels.push_back(Tr(choice.label));
   *selected = 0;
   if (setting.kind == SettingKind::kFrameRate) {
     const FrameRate rate = ParseFrameRate(value);

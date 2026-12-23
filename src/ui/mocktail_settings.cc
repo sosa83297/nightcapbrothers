@@ -49,6 +49,9 @@
 #include "ui/link_handler.h"
 #include "ui/settings_model.h"
 #include "ui/theme_colors.h"
+
+// Last: it wraps the GTK calls that show text.
+#include "translated_gtk.h"
 #include "ui/sound_slots.h"
 
 namespace {
@@ -328,6 +331,8 @@ struct SettingsWindow {
   bool launcher_renderer = false;
   // Opened by `mocktail --settings`: starts on the first settings page.
   bool start_on_settings = false;
+  // Set when a new language needs this window built again.
+  bool reopen = false;
   // The options `mocktail` was started with, passed on to Play and joins.
   std::vector<std::string> game_options;
   std::filesystem::path servers_file;
@@ -358,6 +363,9 @@ struct SettingsWindow {
   mocktail::runtime::LatestRoblox latest_roblox;
   std::uint64_t roblox_download_bytes = 0;
 };
+
+// The page a window reopened for a new language starts on.
+constexpr char kStartPageVariable[] = "NIGHTCAP_START_PAGE";
 
 std::string Text(std::string_view text) { return std::string(text); }
 
@@ -883,6 +891,21 @@ void OnChangeSaved(SettingsWindow* window, bool live, bool here = false) {
 
 // Shows how saving `row` went, then shows every row as the file now has it.
 // `before` is the document's count of saved changes from before the save.
+void Toast(SettingsWindow* window, const std::string& message);
+
+// Every text is set when the window is built, so a new language builds it again.
+void ReopenForLanguage(SettingsWindow* window) {
+  const bool busy = window->restarting || window->strip_facts.roblox_updating ||
+                    window->strip_facts.nightcap_installing;
+  if (busy) {
+    Toast(window,
+          "Saved. Close and reopen NightcapBrothers to see the new language.");
+    return;
+  }
+  window->reopen = true;
+  gtk_window_close(GTK_WINDOW(window->widget));
+}
+
 void ShowSaved(Row* row, std::size_t before, bool saved,
                const std::string& error) {
   SettingsWindow* window = row->window;
@@ -895,6 +918,10 @@ void ShowSaved(Row* row, std::size_t before, bool saved,
   // On failure the rows go back to what the file holds. A text that was
   // refused stays in its field, so it can be corrected.
   RefreshRows(window, saved ? row : nullptr);
+  if (saved && row->setting->key == nightcap::ui::kLanguageKey &&
+      window->document.saved_changes() != before) {
+    ReopenForLanguage(window);
+  }
 }
 
 std::string SteppedValue(const Row& row) {
@@ -2652,8 +2679,10 @@ void SetSidebarHeader(GtkListBoxRow* row, GtkListBoxRow* before,
     gtk_list_box_row_set_header(row, nullptr);
     return;
   }
-  char* upper = g_utf8_strup(page.section.data(),
-                             static_cast<gssize>(page.section.size()));
+  // Translated first: the capitals are not in the table.
+  const std::string section = nightcap::ui::Tr(page.section);
+  char* upper = g_utf8_strup(section.data(),
+                             static_cast<gssize>(section.size()));
   GtkWidget* label = gtk_label_new(upper);
   g_free(upper);
   gtk_label_set_xalign(GTK_LABEL(label), 0);
@@ -3365,6 +3394,7 @@ gboolean OnCloseRequest(GtkWindow*, gpointer user_data) {
   if (edited == nullptr) {
     return FALSE;
   }
+  window->reopen = false;
   const std::string body = "The text typed into \"" +
                            Text(edited->setting->title) +
                            "\" is not applied.";
@@ -3452,6 +3482,7 @@ void OnActivate(GtkApplication* application, gpointer user_data) {
   GtkWidget* content = nullptr;
   std::string error;
   const bool loaded = window->document.Load(&error);
+  nightcap::ui::SetLanguage(window->document.Value(nightcap::ui::kLanguageKey));
   if (loaded) {
     FindAudioDevices(window);
     content = BuildSplitView(window, ADW_APPLICATION_WINDOW(window_widget));
@@ -3467,6 +3498,10 @@ void OnActivate(GtkApplication* application, gpointer user_data) {
   adw_application_window_set_content(ADW_APPLICATION_WINDOW(window_widget),
                                      content);
   gtk_window_present(GTK_WINDOW(window_widget));
+  if (const char* page = std::getenv(kStartPageVariable); loaded && page != nullptr) {
+    OpenPage(window, page);
+    unsetenv(kStartPageVariable);
+  }
   if (loaded && nightcap::ui::ShouldAskAboutLinks(window->links_marker)) {
     AskAboutLinks(window);
   }
@@ -3553,6 +3588,14 @@ int main(int argc, char* argv[]) {
   g_signal_connect(application, "activate", G_CALLBACK(OnActivate), &window);
   const int status = g_application_run(G_APPLICATION(application), 1, argv);
   g_object_unref(application);
+  if (window.reopen) {
+    if (launcher_renderer) unsetenv("GSK_RENDERER");
+    setenv(kStartPageVariable, "appearance", 1);
+    std::fflush(nullptr);
+    execv("/proc/self/exe", argv);
+    std::fprintf(stderr, "cannot reopen the window: %s\n", std::strerror(errno));
+    return EXIT_FAILURE;
+  }
   if (!window.pending_game) return status;
   std::vector<char*> arguments;
   for (std::string& argument : window.pending_game->arguments) {

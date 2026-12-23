@@ -1,3 +1,4 @@
+// Modified by NightcapBrothers.
 #ifndef MOCKTAIL_UI_ACCESSIBLE_ROWS_H_
 #define MOCKTAIL_UI_ACCESSIBLE_ROWS_H_
 
@@ -5,12 +6,15 @@
 
 #include <string>
 
+#include "ui/translate.h"
+
 namespace mocktail {
 namespace ui {
 
 inline void SetAccessibleLabel(GtkWidget* widget, const std::string& label) {
   gtk_accessible_update_property(GTK_ACCESSIBLE(widget),
-                                 GTK_ACCESSIBLE_PROPERTY_LABEL, label.c_str(),
+                                 GTK_ACCESSIBLE_PROPERTY_LABEL,
+                                 nightcap::ui::Tr(label).c_str(),
                                  -1);
 }
 

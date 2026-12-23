@@ -217,6 +217,7 @@ bool ValidateAndMap(const ValueMap& yaml, ValueMap* environment,
       "launcher.home_background",
       "launcher.home_background_image",
       "launcher.window_opacity",
+      "launcher.language",
       "launcher.main_color",
       "launcher.second_color",
       "appearance.theme",
@@ -803,7 +804,12 @@ bool ValidateAndMap(const ValueMap& yaml, ValueMap* environment,
     }
     (*environment)["NIGHTCAP_HOME_BACKGROUND_IMAGE"] = *image;
   }
-  // Only the settings window and the in-game menu read these.
+  // Only the windows and the in-game menu read this and the colours.
+  if (const auto language = value("launcher.language");
+      language.has_value() && *language != "en" && *language != "pt_BR") {
+    *error = "launcher.language must be en or pt_BR";
+    return false;
+  }
   for (const char* key : {"launcher.main_color", "launcher.second_color"}) {
     const auto color = value(key);
     if (color.has_value() &&

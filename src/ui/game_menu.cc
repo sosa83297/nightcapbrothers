@@ -19,6 +19,7 @@
 #include "runtime/hud_panel_layers.h"
 #include "ui/settings_model.h"
 #include "ui/theme_colors.h"
+#include "ui/translate.h"
 #include "window/host_event_hook.h"
 
 namespace nightcap::ui {
@@ -196,6 +197,7 @@ class GameMenu {
     std::string error;
     document_ = std::make_unique<SettingsDocument>(config_file_);
     if (document_->Load(&error)) {
+      SetLanguage(document_->Value(kLanguageKey));
       const ThemeColors theme = ThemeFrom(document_->Value(kMainColorKey),
                                           document_->Value(kSecondColorKey));
       panel_ = Sdl(Mix({0.035, 0.035, 0.05}, theme.main, 0.06), 245);
@@ -239,12 +241,12 @@ class GameMenu {
   }
 
   std::string Shown(const Setting& setting) const {
-    if (IsSwitch(setting)) return IsOn(setting) ? "ON" : "OFF";
+    if (IsSwitch(setting)) return Tr(IsOn(setting) ? "ON" : "OFF");
     const std::string value = ValueOf(setting);
     const std::size_t index = mocktail::ui::ChoiceIndex(setting, value);
     return index == mocktail::ui::kNoChoice
                ? value
-               : std::string(setting.choices[index].label);
+               : Tr(setting.choices[index].label);
   }
 
   void Change(int step) {
@@ -313,9 +315,10 @@ class GameMenu {
 
   // Text in the middle of a line `height` tall. A negative `x` is the
   // distance of the text's end from the right edge.
-  void Write(SDL_Surface* target, const std::string& text, float x, float y,
+  void Write(SDL_Surface* target, const std::string& english, float x, float y,
              float height, SDL_Color color) {
-    if (text.empty()) return;
+    if (english.empty()) return;
+    const std::string text = Tr(english);
     SDL_Surface* line =
         TTF_RenderText_Blended(font_, text.c_str(), 0, color);
     if (line == nullptr) return;

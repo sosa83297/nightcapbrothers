@@ -13,6 +13,9 @@
 #include "runtime/runtime_config_store.h"
 #include "ui/fflag_presets.h"
 
+// Last: it wraps the GTK calls that show text.
+#include "translated_gtk.h"
+
 namespace mocktail {
 namespace ui {
 namespace {

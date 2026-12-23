@@ -13,6 +13,9 @@
 #include "mocktail/platform/application_id.h"
 #include "runtime/failure_reason.h"
 
+// Last: it wraps the GTK calls that show text.
+#include "translated_gtk.h"
+
 namespace {
 
 constexpr char kMessagePacket = 'M';
@@ -129,6 +132,7 @@ void InstallDialogStyle(GdkDisplay* display) {
 }
 
 bool InitializeUi(UiStyle style) {
+  nightcap::ui::SetLanguageFromEnvironment();
   g_set_application_name("NightcapBrothers");
   // GTK names a window's app after the program. Without this, docks cannot
   // tie the window to Nightcap's desktop entry and give it an icon of its own.

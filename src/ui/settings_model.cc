@@ -3,6 +3,7 @@
 
 #include "ui/fflag_presets.h"
 #include "ui/theme_colors.h"
+#include "ui/translate.h"
 
 #define JSON_NOEXCEPTION 1
 #include <algorithm>
@@ -50,7 +51,8 @@ std::vector<SettingsPage> MarkLive(std::vector<SettingsPage> pages) {
                                key == "launcher.home_background_image" ||
                                key == "launcher.window_opacity" ||
                                key == nightcap::ui::kMainColorKey ||
-                               key == nightcap::ui::kSecondColorKey;
+                               key == nightcap::ui::kSecondColorKey ||
+                               key == nightcap::ui::kLanguageKey;
       }
     }
   }
@@ -535,7 +537,7 @@ const std::vector<SettingsPage>& SettingsPages() {
            {"Picture",
             {
                 {"potato_mode",
-                 "Potato mode (modo batata)",
+                 "Potato mode",
                  "Lightest, ugliest graphics. Click again to go back. Changes "
                  "after the game restarts. Some particles and all animations "
                  "stay: Roblox does not let them be turned off.",
@@ -894,6 +896,19 @@ const std::vector<SettingsPage>& SettingsPages() {
        "nightcap-look-symbolic",
        "Customize",
        {
+           {"Language",
+            {
+                {nightcap::ui::kLanguageKey,
+                 "Language",
+                 "The language of this window and the F8 menu.",
+                 SettingKind::kChoice,
+                 {
+                     {"en", "English"},
+                     {"pt_BR", "Português (Brasil)"},
+                 },
+                 "en",
+                 {}},
+            }},
            {"Colors",
             {
                 {nightcap::ui::kMainColorKey,

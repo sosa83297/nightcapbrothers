@@ -451,6 +451,7 @@ add_executable(mocktail_failure_dialog
 target_include_directories(mocktail_failure_dialog PRIVATE include)
 target_link_libraries(mocktail_failure_dialog PRIVATE
   mocktail_failure_dialog_runtime
+  Mocktail::SettingsModel
   PkgConfig::LIBADWAITA
 )
 mocktail_apply_compile_options(mocktail_failure_dialog)
@@ -526,12 +527,14 @@ add_library(mocktail_settings_model STATIC
   src/ui/fflag_presets.cc
   src/ui/launcher_model.cc
   src/ui/link_handler.cc
+  src/ui/portuguese.cc
   src/ui/plugins_page_model.cc
   "${CMAKE_BINARY_DIR}/generated/plugin_starter.cc"
   src/ui/settings_model.cc
   src/ui/slot_files.cc
   src/ui/sound_slots.cc
   src/ui/theme_colors.cc
+  src/ui/translate.cc
 )
 add_library(Mocktail::SettingsModel ALIAS mocktail_settings_model)
 target_include_directories(mocktail_settings_model PUBLIC include)
