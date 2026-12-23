@@ -547,6 +547,10 @@ const std::vector<SettingsPage>& SettingsPages() {
                  "Window size. Fullscreen always uses the screen's size.",
                  SettingKind::kResolution,
                  {
+                     {"320x240", "320 x 240 (tiny)"},
+                     {"480x270", "480 x 270"},
+                     {"640x360", "640 x 360"},
+                     {"640x480", "640 x 480"},
                      {"800x600", "800 x 600"},
                      {"1024x576", "1024 x 576"},
                      {"1280x720", "1280 x 720"},
