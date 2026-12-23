@@ -1,3 +1,4 @@
+// Modified by NightcapBrothers.
 // Modified by vii from komaruworld/mocktail. See README "About this fork".
 #include <signal.h>
 #include <sys/prctl.h>
@@ -548,8 +549,8 @@ void UpdateAppImageMenu(const mocktail::runtime::Environment& environment,
           mocktail::runtime::RunningAppImage(environment),
           mocktail::runtime::AppImageIcon(environment), [&environment] {
             return mocktail::runtime::AskYesNo(
-                environment, "Add Nightcap to the app menu?",
-                "Nightcap will show in your app menu and can open Roblox "
+                environment, "Add NightcapBrothers to the app menu?",
+                "NightcapBrothers will show in your app menu and can open Roblox "
                 "links. If you delete this AppImage, the entry goes away.",
                 "No Thanks", "Add");
           });
@@ -631,7 +632,7 @@ NightcapGate RequireNightcapThatCanJoin(
   if (!need.required) return NightcapGate::kPlay;
   std::cerr << "  [update] Roblox stopped letting " << need.installed_roblox
             << " join, and " << need.newest_roblox
-            << " failed its test launch with this Nightcap\n";
+            << " failed its test launch with this NightcapBrothers\n";
   if (!mocktail::runtime::FailureDialogsEnabled(environment)) {
     return NightcapGate::kPlay;
   }
@@ -644,17 +645,17 @@ NightcapGate RequireNightcapThatCanJoin(
     status = mocktail::runtime::ReadNightcapUpdaterStatus(
         environment, paths, mocktail::runtime::NightcapCheck::kForce);
   }
-  const std::string heading = "Update Nightcap";
+  const std::string heading = "Update NightcapBrothers";
   std::string body = "Roblox no longer lets version " + need.installed_roblox +
                      " join games, and Roblox " + need.newest_roblox +
-                     " needs a newer Nightcap.";
+                     " needs a newer NightcapBrothers.";
   if (!status.error.empty() || !status.newer) {
-    std::cerr << "  [update] no newer Nightcap to install"
+    std::cerr << "  [update] no newer NightcapBrothers to install"
               << (status.error.empty() ? "" : ": " + status.error) << '\n';
     (void)mocktail::runtime::ShowWarningDialog(
         environment,
         body + (status.error.empty()
-                    ? "\n\nThat Nightcap isn't out yet. You can still open "
+                    ? "\n\nThat NightcapBrothers isn't out yet. You can still open "
                       "Roblox, but joining games may fail until it is."
                     : "\n\nNightcap could not check for that update: " +
                           status.error +
@@ -678,12 +679,12 @@ NightcapGate RequireNightcapThatCanJoin(
   const mocktail::runtime::PayloadUpdatePreflightResult installed =
       mocktail::runtime::RunNightcapInstall(environment, paths);
   if (!installed) {
-    std::cerr << "  [update] Nightcap update failed: "
+    std::cerr << "  [update] NightcapBrothers update failed: "
               << (installed.details.empty() ? installed.error
                                             : installed.details)
               << '\n';
     (void)mocktail::runtime::ShowFailureDialog(
-        environment, "Nightcap could not update itself.\n\n" +
+        environment, "NightcapBrothers could not update itself.\n\n" +
                          (installed.details.empty() ? installed.error
                                                     : installed.details));
     return NightcapGate::kFailed;
@@ -695,7 +696,7 @@ NightcapGate RequireNightcapThatCanJoin(
       mocktail::runtime::OwnLaunchCommand();
   if (status.kind == "appimage" && appimage && !appimage->empty() && launch &&
       !launch->environment.empty()) {
-    std::cerr << "  [update] starting Nightcap " << status.latest << '\n';
+    std::cerr << "  [update] starting NightcapBrothers " << status.latest << '\n';
     // exec drops whatever stdio still buffers.
     std::cout.flush();
     std::fflush(nullptr);
@@ -710,8 +711,8 @@ NightcapGate RequireNightcapThatCanJoin(
   }
   (void)mocktail::runtime::ShowWarningDialog(
       environment,
-      "Nightcap " + status.latest + " is installed. Start Nightcap again to play.",
-      "Nightcap updated", {}, /*quits=*/true);
+      "NightcapBrothers " + status.latest + " is installed. Start NightcapBrothers again to play.",
+      "NightcapBrothers updated", {}, /*quits=*/true);
   return NightcapGate::kExit;
 }
 
@@ -834,7 +835,7 @@ int main(int argc, char* argv[]) {
     if (command_line.launch_link_rejected) {
       (void)mocktail::runtime::ShowFailureDialog(
           mocktail::runtime::ProcessEnvironment(),
-          "Nightcap could not open that Roblox link.\n\n" + command_line.error);
+          "NightcapBrothers could not open that Roblox link.\n\n" + command_line.error);
     }
     return EXIT_FAILURE;
   }
@@ -844,7 +845,7 @@ int main(int argc, char* argv[]) {
     return EXIT_SUCCESS;
   }
   if (command_line.options.mode == mocktail::runtime::CommandMode::kVersion) {
-    std::cout << "Nightcap "
+    std::cout << "NightcapBrothers "
               << mocktail::runtime::FormatBuildVersion(
                      mocktail::runtime::CurrentSessionBuildInformation())
               << '\n';
@@ -986,16 +987,16 @@ int main(int argc, char* argv[]) {
                   << forward_status.message() << '\n';
         (void)mocktail::runtime::ShowFailureDialog(
             environment,
-            "Nightcap is already running, but the requested experience "
+            "NightcapBrothers is already running, but the requested experience "
             "could not be sent to it.");
       } else if (instance_lock->already_running()) {
         std::cerr << "[FATAL] Mocktail is already running for this user\n";
         (void)mocktail::runtime::ShowFailureDialog(
-            environment, "An instance of Nightcap is already running.");
+            environment, "An instance of NightcapBrothers is already running.");
       } else {
         std::cerr << "[FATAL] " << instance_lock->error() << '\n';
         (void)mocktail::runtime::ShowFailureDialog(
-            environment, "Nightcap could not acquire its launch lock.");
+            environment, "NightcapBrothers could not acquire its launch lock.");
       }
       return EXIT_FAILURE;
     }
@@ -1019,12 +1020,12 @@ int main(int argc, char* argv[]) {
     if (!roblox_data_lock->acquired()) {
       std::cerr << "[FATAL] Roblox data is in use"
                 << (roblox_data_lock->already_running()
-                        ? std::string(" by another Nightcap or a cache clear")
+                        ? std::string(" by another NightcapBrothers or a cache clear")
                         : ": " + roblox_data_lock->error())
                 << '\n';
       (void)mocktail::runtime::ShowFailureDialog(
           environment,
-          "Nightcap could not start because another Nightcap is using its "
+          "NightcapBrothers could not start because another NightcapBrothers is using its "
           "Roblox data, or its cache is being cleared.");
       return EXIT_FAILURE;
     }
@@ -1049,7 +1050,7 @@ int main(int argc, char* argv[]) {
               << config_bootstrap.error << '\n';
     if (command_line.options.mode == mocktail::runtime::CommandMode::kRun) {
       (void)mocktail::runtime::ShowFailureDialog(
-          environment, "Nightcap could not prepare its configuration.");
+          environment, "NightcapBrothers could not prepare its configuration.");
     }
     return EXIT_FAILURE;
   }
@@ -1066,7 +1067,7 @@ int main(int argc, char* argv[]) {
               << runtime_config.error << '\n';
     if (command_line.options.mode == mocktail::runtime::CommandMode::kRun) {
       (void)mocktail::runtime::ShowFailureDialog(
-          environment, "Nightcap could not load its configuration.");
+          environment, "NightcapBrothers could not load its configuration.");
     }
     return EXIT_FAILURE;
   }
@@ -1155,7 +1156,7 @@ int main(int argc, char* argv[]) {
                  "execution.\n";
     (void)mocktail::runtime::ShowFailureDialog(
         environment,
-        "Nightcap cannot start with unsupported legacy thread "
+        "NightcapBrothers cannot start with unsupported legacy thread "
         "overrides enabled.");
     return EXIT_FAILURE;
   }
@@ -1329,7 +1330,7 @@ int main(int argc, char* argv[]) {
   if (command_line.options.mode == mocktail::runtime::CommandMode::kRun) {
     failure_dialog = mocktail::runtime::FailureDialogMonitor::Start(
         environment,
-        "Nightcap could not start Roblox.");
+        "NightcapBrothers could not start Roblox.");
     failure_dialog.SetLogFolder(paths.logs_root() / "sessions");
     if (session_log) {
       failure_dialog.SetSessionLog(session_log.path());
@@ -1338,7 +1339,7 @@ int main(int argc, char* argv[]) {
   if (use_memory_limit) {
     if (!memory_limit_watchdog.Start(memory_limit_bytes, &command_line_error)) {
       failure_dialog.SetMessage(
-          "Nightcap could not start its memory safety monitor.");
+          "NightcapBrothers could not start its memory safety monitor.");
       std::cerr << "[FATAL] " << command_line_error << '\n';
       return EXIT_FAILURE;
     }
@@ -1373,7 +1374,7 @@ int main(int argc, char* argv[]) {
       return EXIT_FAILURE;
     }
     failure_dialog.SetMessage(
-        "Nightcap could not update or verify the Roblox installation.");
+        "NightcapBrothers could not update or verify the Roblox installation.");
     const mocktail::runtime::PayloadUpdatePreflightResult update_preflight =
         mocktail::runtime::RunPayloadUpdatePreflight(
             environment, paths, false,
@@ -1383,7 +1384,7 @@ int main(int argc, char* argv[]) {
       if (!update_preflight.details.empty()) {
         std::cerr << ": " << update_preflight.details;
         failure_dialog.SetMessage(
-            "Nightcap could not update or verify the Roblox installation.\n\n" +
+            "NightcapBrothers could not update or verify the Roblox installation.\n\n" +
             mocktail::runtime::DescribeUpdateFailure(
                 update_preflight.details));
       }
@@ -1400,7 +1401,7 @@ int main(int argc, char* argv[]) {
         return gate == NightcapGate::kFailed ? EXIT_FAILURE : EXIT_SUCCESS;
       }
     }
-    failure_dialog.SetMessage("Nightcap could not finish starting Roblox.");
+    failure_dialog.SetMessage("NightcapBrothers could not finish starting Roblox.");
     background_update.Start(environment, paths, std::chrono::minutes(30),
                             mocktail::runtime::QueryRobloxUpgradeAction);
   }

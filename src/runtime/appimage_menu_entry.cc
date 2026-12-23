@@ -1,3 +1,4 @@
+// Modified by NightcapBrothers.
 #include "runtime/appimage_menu_entry.h"
 
 #include <unistd.h>
@@ -205,7 +206,7 @@ std::string AppImageDesktopEntry(const fs::path& app_image,
   const std::string exec = ExecArgument(path);
   return "[Desktop Entry]\n"
          "Type=Application\n"
-         "Name=Nightcap\n"
+         "Name=NightcapBrothers\n"
          "GenericName=Roblox Player\n"
          "Comment=Play Roblox on Linux\n"
          "TryExec=" + path + "\n"

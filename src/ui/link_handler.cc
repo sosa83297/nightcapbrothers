@@ -1,3 +1,4 @@
+// Modified by NightcapBrothers.
 #include "ui/link_handler.h"
 
 #include <gio/gio.h>
@@ -74,12 +75,12 @@ mocktail::Status SetOpensRobloxLinks(bool open,
   }
   GAppInfo* app = FindEntry(desktop_entry);
   if (app == nullptr) {
-    return Unavailable("Nightcap has no menu entry to open links with.");
+    return Unavailable("NightcapBrothers has no menu entry to open links with.");
   }
   for (const char* type : kLinkTypes) {
     if (!Declares(app, type)) {
       g_object_unref(app);
-      return Unavailable("Nightcap's menu entry doesn't list Roblox links.");
+      return Unavailable("NightcapBrothers' menu entry doesn't list Roblox links.");
     }
   }
   std::string failure;
@@ -93,7 +94,7 @@ mocktail::Status SetOpensRobloxLinks(bool open,
   }
   g_object_unref(app);
   if (!failure.empty()) {
-    return Unavailable("Couldn't make Nightcap open Roblox links: " + failure);
+    return Unavailable("Couldn't make NightcapBrothers open Roblox links: " + failure);
   }
   return mocktail::Status::Ok();
 }

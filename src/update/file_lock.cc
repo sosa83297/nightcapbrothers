@@ -1,3 +1,4 @@
+// Modified by NightcapBrothers.
 #include "update/file_lock.h"
 
 #include <sys/file.h>
@@ -20,14 +21,14 @@ bool LockExclusiveWithin(int descriptor, std::chrono::milliseconds wait,
       return false;
     }
     if (std::chrono::steady_clock::now() >= deadline) {
-      *error = "another Nightcap held the " + std::string(what) + " for " +
+      *error = "another NightcapBrothers held the " + std::string(what) + " for " +
                std::to_string(wait.count() / 1000) + " s";
       return false;
     }
     if (!announced) {
       announced = true;
       std::fprintf(stderr,
-                   "  [update] waiting for another Nightcap to release the "
+                   "  [update] waiting for another NightcapBrothers to release the "
                    "%.*s\n",
                    static_cast<int>(what.size()), what.data());
     }

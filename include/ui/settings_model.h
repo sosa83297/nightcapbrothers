@@ -1,3 +1,4 @@
+// Modified by NightcapBrothers.
 #ifndef MOCKTAIL_UI_SETTINGS_MODEL_H_
 #define MOCKTAIL_UI_SETTINGS_MODEL_H_
 

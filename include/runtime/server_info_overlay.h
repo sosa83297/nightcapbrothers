@@ -1,3 +1,4 @@
+// Modified by NightcapBrothers.
 #ifndef MOCKTAIL_RUNTIME_SERVER_INFO_OVERLAY_H_
 #define MOCKTAIL_RUNTIME_SERVER_INFO_OVERLAY_H_
 

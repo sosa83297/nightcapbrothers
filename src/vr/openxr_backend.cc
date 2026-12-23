@@ -1,3 +1,4 @@
+// Modified by NightcapBrothers.
 #include "mocktail/vr/openxr_backend.h"
 #include "mocktail/vr/vr_perf.h"
 #include "mocktail/vr/vr_pose_math.h"
@@ -2288,7 +2289,7 @@ bool OpenXrBackend::RecoverSessionLocked(std::uint64_t now_ns) {
       // succeed: stop recovering and keep playing without headset output.
       session_recovery_pending_ = false;
       Log("  [vr-backend] XR OUTPUT UNAVAILABLE: the restarted OpenXR runtime "
-          "uses a different GPU than Roblox. Restart Nightcap to use VR.\n");
+          "uses a different GPU than Roblox. Restart NightcapBrothers to use VR.\n");
       return false;
     }
   }

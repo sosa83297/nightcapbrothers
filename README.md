@@ -1,4 +1,18 @@
 <!-- Modified by vii from komaruworld/mocktail. See "About this fork" below. -->
+# NightcapBrothers
+
+NightcapBrothers is a modified version of
+[Nightcap](https://github.com/CoderDayton/nightcap) by CoderDayton and its
+contributors, which is itself a fork of
+[komaruworld/mocktail](https://github.com/komaruworld/mocktail). All credit for
+the original work goes to their authors. It stays under the
+[Apache License 2.0](LICENSE).
+
+What changed here: resolution and texture quality drop-downs, processor,
+memory and frame time on screen, and the visible name. The text below is
+Nightcap's own README.
+
+---
 <div align="center">
   <img src="https://raw.githubusercontent.com/CoderDayton/nightcap/main/packaging/io.github.CoderDayton.nightcap.svg" alt="Nightcap logo" width="128">
   <h1 style="margin-top: 5px;">

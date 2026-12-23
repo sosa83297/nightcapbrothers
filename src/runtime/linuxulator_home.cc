@@ -1,3 +1,4 @@
+// Modified by NightcapBrothers.
 #include "runtime/linuxulator_home.h"
 
 #include <limits.h>
@@ -103,8 +104,8 @@ LinuxulatorHomeHost ReadLinuxulatorHomeHost() {
 std::string LinuxulatorShadowHomeWarning(const std::string& home,
                                          const std::string& shadow) {
   return "FreeBSD's Linux layer has a separate copy of your home folder at " +
-         shadow + ". New files Nightcap and Roblox create go there instead of " +
-         home + ", so Nightcap's data splits between the two and Roblox can " +
+         shadow + ". New files NightcapBrothers and Roblox create go there instead of " +
+         home + ", so NightcapBrothers' data splits between the two and Roblox can " +
          "fail to load.\n\nAs root, mount your real home over it:\n\n"
          "mount -t nullfs " + home + " " + shadow +
          "\n\nAdd a matching nullfs line with rw,late to /etc/fstab to keep it "

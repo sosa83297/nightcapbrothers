@@ -1,3 +1,4 @@
+// Modified by NightcapBrothers.
 #include "runtime/running_instance.h"
 
 #include <fcntl.h>
@@ -181,7 +182,7 @@ bool WriteRestartRequest(const std::filesystem::path& lock_file, pid_t pid,
       open(path.c_str(), O_WRONLY | O_CREAT | O_TRUNC | O_NOFOLLOW | O_CLOEXEC,
            0600);
   if (descriptor < 0) {
-    *error = "cannot ask Nightcap to restart: " +
+    *error = "cannot ask NightcapBrothers to restart: " +
              std::string(std::strerror(errno));
     return false;
   }
@@ -193,7 +194,7 @@ bool WriteRestartRequest(const std::filesystem::path& lock_file, pid_t pid,
   close(descriptor);
   if (!written) {
     unlink(path.c_str());
-    *error = "cannot ask Nightcap to restart: " +
+    *error = "cannot ask NightcapBrothers to restart: " +
              std::string(std::strerror(write_error));
     return false;
   }
@@ -271,7 +272,7 @@ RunningInstance FindRunningInstance(const std::filesystem::path& lock_file) {
 namespace {
 
 constexpr char kUnreachableError[] =
-    "Nightcap is running where the settings window cannot reach it";
+    "NightcapBrothers is running where the settings window cannot reach it";
 
 bool StopInstance(const std::filesystem::path& lock_file,
                   const RunningInstance& instance,
@@ -284,13 +285,13 @@ bool StopInstance(const std::filesystem::path& lock_file,
     return false;
   }
   if (kill(instance.pid, SIGTERM) != 0 && errno != ESRCH) {
-    *error = "cannot close Nightcap: " + std::string(std::strerror(errno));
+    *error = "cannot close NightcapBrothers: " + std::string(std::strerror(errno));
     return false;
   }
   const auto deadline = std::chrono::steady_clock::now() + timeout;
   while (FindRunningInstance(lock_file).running) {
     if (std::chrono::steady_clock::now() >= deadline) {
-      *error = "Nightcap did not close within " +
+      *error = "NightcapBrothers did not close within " +
                std::to_string(timeout.count() / 1000) +
                " seconds. If it closes later, start it again";
       return false;
@@ -311,7 +312,7 @@ bool AskInstanceToRestart(const std::filesystem::path& lock_file,
   }
   const std::filesystem::path request = RestartRequestPath(lock_file);
   if (kill(instance.pid, SIGTERM) != 0) {
-    *error = "cannot close Nightcap: " + std::string(std::strerror(errno));
+    *error = "cannot close NightcapBrothers: " + std::string(std::strerror(errno));
     unlink(request.c_str());
     return false;
   }
@@ -326,12 +327,12 @@ bool AskInstanceToRestart(const std::filesystem::path& lock_file,
     }
     if (!FindRunningInstance(lock_file).running) {
       unlink(request.c_str());
-      *error = "Nightcap closed without starting again. Start it again";
+      *error = "NightcapBrothers closed without starting again. Start it again";
       return false;
     }
     if (std::chrono::steady_clock::now() >= deadline) {
       unlink(request.c_str());
-      *error = "Nightcap did not close within " +
+      *error = "NightcapBrothers did not close within " +
                std::to_string(timeout.count() / 1000) +
                " seconds. If it closes later, start it again";
       return false;

@@ -1,3 +1,4 @@
+// Modified by NightcapBrothers.
 #include "runtime/payload_update_preflight.h"
 
 #include <fcntl.h>
@@ -750,14 +751,14 @@ NightcapUpdaterStatus ReadNightcapUpdaterStatus(const Environment& environment,
   if (check == NightcapCheck::kForce) command.emplace_back("--force");
   std::string output;
   const UpdaterRun run = RunUpdater(environment, paths, helper, command, false,
-                                    "Nightcap update check", &output);
+                                    "NightcapBrothers update check", &output);
   if (!run.error.empty()) {
     status.error = run.details.empty() ? run.error : run.details;
     return status;
   }
   const auto json = nlohmann::json::parse(output, nullptr, false);
   if (!json.is_object()) {
-    status.error = "the Nightcap update check gave no answer";
+    status.error = "the NightcapBrothers update check gave no answer";
     return status;
   }
   const auto text = [&json](const char* key) {
@@ -791,7 +792,7 @@ PayloadUpdatePreflightResult RunNightcapInstall(const Environment& environment,
   result.attempted = true;
   const UpdaterRun run = RunUpdater(environment, paths, helper,
                                     {"nightcap", "install"}, true,
-                                    "Nightcap update", nullptr);
+                                    "NightcapBrothers update", nullptr);
   result.error = run.error;
   result.details = run.details;
   return result;
@@ -897,7 +898,7 @@ void BackgroundPayloadUpdate::Start(const Environment& environment,
           } else if (!nightcap_checked) {
             nightcap_checked = true;
             run = nightcap_arguments;
-            what = "Nightcap check";
+            what = "NightcapBrothers check";
             if (!roblox_checked) delay = std::chrono::milliseconds(0);
           }
           if (run == arguments) roblox_checked = true;

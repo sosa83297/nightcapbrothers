@@ -1,3 +1,4 @@
+// Modified by NightcapBrothers.
 #include "update/nightcap_self_update.h"
 
 #include <fcntl.h>
@@ -212,13 +213,13 @@ std::optional<Verified> VerifyRelease(const NightcapUpdaterEnvironment& env,
   const auto name = AssetNameFor(env.method, release.version);
   const ReleaseAsset* asset = name ? release.Find(*name) : nullptr;
   if (asset == nullptr) {
-    Fail(error, "Nightcap " + release.version + " has no download for this install");
+    Fail(error, "NightcapBrothers " + release.version + " has no download for this install");
     return std::nullopt;
   }
   const ReleaseAsset* sums = release.Find(kSumsAsset);
   const ReleaseAsset* signature = release.Find(kSumsSignatureAsset);
   if (sums == nullptr || signature == nullptr) {
-    Fail(error, "Nightcap " + release.version + " is not signed");
+    Fail(error, "NightcapBrothers " + release.version + " is not signed");
     return std::nullopt;
   }
   const HttpBytesResult sums_text = env.fetch(SmallRequest(sums->url, kMaxSumsBytes));
@@ -310,7 +311,7 @@ bool InstallPackage(const NightcapUpdaterEnvironment& env, const Path& file,
       argv.insert(argv.end(), {"dnf", "install", "-y"});
       break;
     default:
-      return Fail(error, "Nightcap cannot install this kind of update");
+      return Fail(error, "NightcapBrothers cannot install this kind of update");
   }
   argv.push_back(file.string());
   const int status = env.run ? env.run(argv) : -1;
@@ -465,13 +466,13 @@ bool InstallNightcapRelease(const NightcapUpdaterEnvironment& env,
     }
   } lock{open((StoreRoot(env) / ".install.lock").c_str(),
               O_WRONLY | O_CREAT | O_CLOEXEC | O_NOFOLLOW, 0600)};
-  std::string lock_error = "cannot open the Nightcap update lock";
+  std::string lock_error = "cannot open the NightcapBrothers update lock";
   if (lock.descriptor < 0 ||
       !LockExclusiveWithin(lock.descriptor, std::chrono::minutes(10),
-                           "Nightcap update lock", &lock_error)) {
+                           "NightcapBrothers update lock", &lock_error)) {
     return Fail(error, lock_error);
   }
-  Say(progress_fd, "Checking for a new Nightcap...");
+  Say(progress_fd, "Checking for a new NightcapBrothers...");
   const auto release = FetchLatest(env, error);
   if (!release) return false;
   const std::string pending = PendingVersion(env);
@@ -479,8 +480,8 @@ bool InstallNightcapRelease(const NightcapUpdaterEnvironment& env,
   if (CompareVersions(release->version, effective).value_or(0) <= 0) {
     if (message != nullptr) {
       *message = pending.empty()
-                     ? "Nightcap " + effective + " is the newest release"
-                     : "Nightcap " + pending + " is installed; restart Nightcap to use it";
+                     ? "NightcapBrothers " + effective + " is the newest release"
+                     : "NightcapBrothers " + pending + " is installed; restart NightcapBrothers to use it";
     }
     return true;
   }
@@ -492,7 +493,7 @@ bool InstallNightcapRelease(const NightcapUpdaterEnvironment& env,
   request.allowed_hosts = kDownloadHosts;
   request.maximum_bytes = kMaxAssetBytes;
   request.transfer_timeout_ms = 0;
-  request.progress_label = "Nightcap " + release->version;
+  request.progress_label = "NightcapBrothers " + release->version;
   const Path directory = env.cache_root / "nightcap" / release->version;
   std::filesystem::create_directories(directory, ignored);
   const Path file = directory / verified->asset;
@@ -508,7 +509,7 @@ bool InstallNightcapRelease(const NightcapUpdaterEnvironment& env,
     return Fail(error, verified->asset + " does not match the signed SHA256SUMS");
   }
 
-  Say(progress_fd, "Installing Nightcap " + release->version + "...");
+  Say(progress_fd, "Installing NightcapBrothers " + release->version + "...");
   const bool installed = env.method.kind == InstallKind::kAppImage
                              ? InstallAppImage(env, file, verified->sha256, error)
                              : InstallPackage(env, file, error);
@@ -520,8 +521,8 @@ bool InstallNightcapRelease(const NightcapUpdaterEnvironment& env,
                         {"appimage", env.method.appimage.string()},
                         {"installed_at", env.now()}});
   if (message != nullptr) {
-    *message = "Installed Nightcap " + release->version +
-               "; it starts the next time Nightcap opens";
+    *message = "Installed NightcapBrothers " + release->version +
+               "; it starts the next time NightcapBrothers opens";
   }
   return true;
 }

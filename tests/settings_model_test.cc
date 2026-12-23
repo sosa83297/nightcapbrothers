@@ -1,3 +1,4 @@
+// Modified by NightcapBrothers.
 #include "ui/settings_model.h"
 
 #include "ui/launcher_model.h"

@@ -1,3 +1,4 @@
+// Modified by NightcapBrothers.
 // Modified by vii from komaruworld/mocktail. See README "About this fork".
 #include <algorithm>
 #include <atomic>
@@ -5343,11 +5344,11 @@ int mocktail::legacy::Run(const runtime::CommandLineOptions& options,
         bionic_vulkan_adapter_handle = h;
       }
     } else if (std::strcmp(name, "libvulkan.so") == 0) {
-      std::cerr << "[FATAL] Nightcap's Vulkan adapter could not load: "
+      std::cerr << "[FATAL] NightcapBrothers' Vulkan adapter could not load: "
                 << ::dlerror()
                 << ". A system library it needs is missing or newer than "
-                   "the one Nightcap was built against; update or rebuild "
-                   "Nightcap, or switch the renderer to OpenGL.\n";
+                   "the one NightcapBrothers was built against; update or rebuild "
+                   "NightcapBrothers, or switch the renderer to OpenGL.\n";
       return EXIT_FAILURE;
     } else {
       std::cerr << "  [warn]  Could not preload " << name

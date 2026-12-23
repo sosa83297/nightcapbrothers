@@ -1,3 +1,4 @@
+// Modified by NightcapBrothers.
 #include "launcher_pages.h"
 
 #include <adwaita.h>
@@ -1129,7 +1130,7 @@ GtkWidget* BuildBanner(Launcher* launcher) {
   gtk_widget_set_hexpand(words, TRUE);
   gtk_widget_set_valign(words, GTK_ALIGN_CENTER);
   GtkWidget* name = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 12);
-  gtk_box_append(GTK_BOX(name), Label("Nightcap", "home-wordmark"));
+  gtk_box_append(GTK_BOX(name), Label("NightcapBrothers", "home-wordmark"));
   launcher->version_slot = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 0);
   gtk_widget_set_valign(launcher->version_slot, GTK_ALIGN_CENTER);
   gtk_box_append(GTK_BOX(name), launcher->version_slot);
@@ -1254,7 +1255,7 @@ void OnClearResponse(AdwAlertDialog*, const char* response, gpointer user_data) 
 void OnClearClicked(GtkButton* button, gpointer user_data) {
   AdwDialog* question = adw_alert_dialog_new("Clear server history?", nullptr);
   adw_alert_dialog_set_body(ADW_ALERT_DIALOG(question),
-                            "Nightcap forgets every server in the list, with "
+                            "NightcapBrothers forgets every server in the list, with "
                             "the codes of private servers.");
   adw_alert_dialog_add_responses(ADW_ALERT_DIALOG(question), "cancel", "Cancel",
                                  "clear", "Clear", nullptr);
@@ -1552,7 +1553,7 @@ gboolean OnPlayVrTooltip(GtkWidget*, int, int, gboolean, GtkTooltip* tooltip,
   auto* launcher = static_cast<Launcher*>(user_data);
   if (launcher->game_running || launcher->updating) {
     gtk_tooltip_set_text(tooltip, launcher->game_running
-                                      ? "Nightcap is already running"
+                                      ? "NightcapBrothers is already running"
                                       : "Roblox is updating");
     return TRUE;
   }
@@ -1688,7 +1689,7 @@ LauncherPages BuildLauncherPages(LauncherHost host) {
     }
   };
   const auto fill_play = [launcher] {
-    const char* blocked = launcher->game_running ? "Nightcap is already running"
+    const char* blocked = launcher->game_running ? "NightcapBrothers is already running"
                           : launcher->updating   ? "Roblox is updating"
                                                  : nullptr;
     for (GtkWidget* button : {launcher->play, launcher->play_vr}) {

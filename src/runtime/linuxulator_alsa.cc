@@ -1,3 +1,4 @@
+// Modified by NightcapBrothers.
 #include "runtime/linuxulator_alsa.h"
 
 #include "runtime/linuxulator_home.h"
@@ -15,7 +16,7 @@ namespace mocktail::runtime {
 namespace {
 
 constexpr std::string_view kOssAlsaConfig =
-    "# Written by Nightcap on FreeBSD's Linuxulator. Set ALSA_CONFIG_PATH or\n"
+    "# Written by NightcapBrothers on FreeBSD's Linuxulator. Set ALSA_CONFIG_PATH or\n"
     "# create ~/.asoundrc to use your own ALSA configuration instead.\n"
     "pcm.!default {\n"
     "    type oss\n"

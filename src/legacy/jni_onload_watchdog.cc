@@ -1,3 +1,4 @@
+// Modified by NightcapBrothers.
 #include "legacy/jni_onload_watchdog.h"
 
 #include <errno.h>
@@ -114,7 +115,7 @@ void OnStopSignal(int, siginfo_t*, void* context) {
 
 std::string JniOnLoadSlowWarning(int warn_ms, int timeout_ms) {
   return "  [jvm] JNI_OnLoad still running after " + Duration(warn_ms) +
-         " (slow disk?); Nightcap stops it at " + Duration(timeout_ms) + "\n";
+         " (slow disk?); NightcapBrothers stops it at " + Duration(timeout_ms) + "\n";
 }
 
 std::string JniOnLoadTimeoutLogLine(int timeout_ms) {
@@ -125,8 +126,8 @@ std::string JniOnLoadTimeoutLogLine(int timeout_ms) {
 
 std::string JniOnLoadTimeoutDialogMessage(int timeout_ms) {
   return "Roblox took longer than " + Duration(timeout_ms) +
-         " to load, so Nightcap stopped it. A very slow disk can cause "
-         "this.\n\nTo allow more time, start Nightcap with "
+         " to load, so NightcapBrothers stopped it. A very slow disk can cause "
+         "this.\n\nTo allow more time, start NightcapBrothers with "
          "MOCKTAIL_JNI_ONLOAD_TIMEOUT_MS set higher, in milliseconds, or set "
          "it to 0 to turn the limit off.";
 }

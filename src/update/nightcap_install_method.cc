@@ -1,3 +1,4 @@
+// Modified by NightcapBrothers.
 #include "update/nightcap_install_method.h"
 
 #include <utility>
@@ -228,7 +229,7 @@ InstallMethod DetectInstallMethod(const InstallProbe& probe) {
         probe.writable_regular_file(method.appimage)) {
       method.self_update = true;
     } else {
-      method.reason = "Nightcap cannot replace " + method.appimage.string() +
+      method.reason = "NightcapBrothers cannot replace " + method.appimage.string() +
                       "; download the new AppImage instead.";
     }
     return method;

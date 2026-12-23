@@ -1,3 +1,4 @@
+// Modified by NightcapBrothers.
 #include "plugins/state_store.h"
 
 #include <algorithm>
@@ -84,7 +85,7 @@ LoadedState Parse(const std::string& text, const std::filesystem::path& path) {
   if (version->get<std::int64_t>() != kFormatVersion) {
     return unreadable("written in format " +
                       std::to_string(version->get<std::int64_t>()) +
-                      ", which this Nightcap does not read");
+                      ", which this NightcapBrothers does not read");
   }
   const auto plugins = document.find("plugins");
   if (plugins == document.end() || !plugins->is_object()) {

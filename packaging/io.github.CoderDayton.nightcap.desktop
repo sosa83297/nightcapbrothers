@@ -1,7 +1,7 @@
 # Modified by vii from komaruworld/mocktail. See README "About this fork".
 [Desktop Entry]
 Type=Application
-Name=Nightcap
+Name=NightcapBrothers
 GenericName=Roblox Player
 Comment=Play Roblox on Linux
 Exec=env SDL_VIDEODRIVER=wayland,x11 mocktail %u

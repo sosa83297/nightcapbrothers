@@ -1,3 +1,4 @@
+// Modified by NightcapBrothers.
 #include <unistd.h>
 
 #include <array>
@@ -207,21 +208,21 @@ int NightcapCommand(const mocktail::update::UpdatePaths& paths, int argc,
     const auto status = mocktail::update::CheckNightcapRelease(
         environment, false, false, &error);
     if (!status) {
-      std::cerr << "[native-updater] warning: Nightcap check: " << error
+      std::cerr << "[native-updater] warning: NightcapBrothers check: " << error
                 << '\n';
       return 0;
     }
     if (!status->newer) return 0;
     if (config.config.nightcap != "auto" || !status->can_install ||
         status->method.kind != mocktail::update::InstallKind::kAppImage) {
-      std::cerr << "[native-updater] Nightcap " << *status->latest
+      std::cerr << "[native-updater] NightcapBrothers " << *status->latest
                 << " is out\n";
       return 0;
     }
     std::string message;
     if (!mocktail::update::InstallNightcapRelease(environment, -1, &message,
                                                   &error)) {
-      std::cerr << "[native-updater] warning: Nightcap update: " << error
+      std::cerr << "[native-updater] warning: NightcapBrothers update: " << error
                 << '\n';
       return 0;
     }

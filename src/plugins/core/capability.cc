@@ -1,3 +1,4 @@
+// Modified by NightcapBrothers.
 #include "plugins/capability.h"
 
 namespace nightcap::plugins {
@@ -9,7 +10,7 @@ const std::vector<CapabilityInfo>& Capabilities() {
        "Sees when you join or play, and which game and server.",
        Applies::kNow},
       {Capability::kPresenceSet, "presence.set",
-       "Sets your Discord status, which others see, while Nightcap's own is "
+       "Sets your Discord status, which others see, while NightcapBrothers' own is "
        "off.",
        Applies::kNow},
       {Capability::kNotifySend, "notify.send", "Shows desktop notifications.",
@@ -44,7 +45,7 @@ const std::vector<CapabilityInfo>& Capabilities() {
        "Sees the server's address and location, your ping and FPS.",
        Applies::kNow},
       {Capability::kConfigRead, "config.read",
-       "Sees the Nightcap settings that apply while Roblox runs.",
+       "Sees the NightcapBrothers settings that apply while Roblox runs.",
        Applies::kNow},
       {Capability::kConfigWrite, "config.write",
        "Changes and saves those settings, including what your Discord status "

@@ -1,3 +1,4 @@
+// Modified by NightcapBrothers.
 #include "runtime/session_log.h"
 
 #include <fcntl.h>
@@ -848,7 +849,7 @@ bool ReadLatestSessionLog(const std::filesystem::path& logs_root,
   const std::filesystem::path latest = logs_root / "latest.log";
   std::ifstream input(latest, std::ios::binary);
   if (!input) {
-    *error = errno == ENOENT ? "No log yet. Start Nightcap once, then copy it."
+    *error = errno == ENOENT ? "No log yet. Start NightcapBrothers once, then copy it."
                              : "Cannot read " + latest.string() + ": " +
                                    std::strerror(errno);
     return false;

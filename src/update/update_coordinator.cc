@@ -1,3 +1,4 @@
+// Modified by NightcapBrothers.
 #include "update/update_coordinator.h"
 
 #include <fcntl.h>
@@ -1280,7 +1281,7 @@ UpdateResult RunUpdate(const UpdatePaths& paths, const UpdateRequest& request,
     }
     if (rejected) {
       note_rejected(candidate);
-      block(description + " cannot run with this Nightcap");
+      block(description + " cannot run with this NightcapBrothers");
       continue;
     }
 
@@ -1292,7 +1293,7 @@ UpdateResult RunUpdate(const UpdatePaths& paths, const UpdateRequest& request,
       const std::vector<std::string> added = NewNativeLibraries(
           reference, candidate.staged.payload_directory, &candidate_error);
       if (added.empty()) return;
-      candidate_error = "it ships native libraries Nightcap does not load:";
+      candidate_error = "it ships native libraries NightcapBrothers does not load:";
       for (const std::string& name : added) candidate_error += " " + name;
       candidate_rejected = true;
     };

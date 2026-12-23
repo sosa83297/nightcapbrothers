@@ -1,3 +1,4 @@
+// Modified by NightcapBrothers.
 #include "plugins/launch_layers.h"
 
 #include <algorithm>
@@ -140,7 +141,7 @@ MergedFlags MergePluginFlags(const nlohmann::json& fixed, const nlohmann::json& 
       merged.notes.push_back(*source == "user"
                                  ? "your " + name + " replaces " + flag.plugin + "'s " +
                                        flag.value
-                                 : "Nightcap keeps " + name + "; " + flag.plugin +
+                                 : "NightcapBrothers keeps " + name + "; " + flag.plugin +
                                        "'s value doesn't apply");
       continue;
     }

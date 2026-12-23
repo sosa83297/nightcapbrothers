@@ -1,3 +1,4 @@
+// Modified by NightcapBrothers.
 #include "ui/settings_model.h"
 
 #include "ui/fflag_presets.h"
@@ -593,7 +594,7 @@ const std::vector<SettingsPage>& SettingsPages() {
            {"Leaving a game",
             {
                 {"window.close_on_leave",
-                 "Close Nightcap",
+                 "Close NightcapBrothers",
                  "Instead of going back to the Roblox home screen. Switching "
                  "games does not count.",
                  SettingKind::kToggle,
@@ -934,7 +935,7 @@ const std::vector<SettingsPage>& SettingsPages() {
                  {}},
                 {"vr.desktop_mirror",
                  "Show on desktop",
-                 "Copy the left eye to the Nightcap window. Off saves a "
+                 "Copy the left eye to the NightcapBrothers window. Off saves a "
                  "little GPU time.",
                  SettingKind::kToggle,
                  {},
@@ -1016,7 +1017,7 @@ const std::vector<SettingsPage>& SettingsPages() {
             {},
             false,
             "One font for Roblox's menus and games. Emoji and other scripts "
-            "keep Roblox's fonts. A new pick shows the next time Nightcap "
+            "keep Roblox's fonts. A new pick shows the next time NightcapBrothers "
             "starts."},
            {"Cursors",
             {
@@ -1032,7 +1033,7 @@ const std::vector<SettingsPage>& SettingsPages() {
             {},
             false,
             "Click one to pick a PNG, right-click it for Roblox's. A new pick "
-            "shows the next time Nightcap starts."},
+            "shows the next time NightcapBrothers starts."},
            {"Launcher",
             {
                 {"launcher.home_background",
@@ -1040,7 +1041,7 @@ const std::vector<SettingsPage>& SettingsPages() {
                  "The banner at the top of Home.",
                  SettingKind::kChoice,
                  {
-                     {"nightcap", "Nightcap"},
+                     {"nightcap", "NightcapBrothers"},
                      {"off", "Off"},
                      {"custom", "Custom"},
                  },
@@ -1085,7 +1086,7 @@ const std::vector<SettingsPage>& SettingsPages() {
             {},
             false,
             "Pick an OGG, MP3 or WAV for any of these. A new pick plays the "
-            "next time Nightcap starts. Games that bring their own sounds "
+            "next time NightcapBrothers starts. Games that bring their own sounds "
             "keep them."},
        }},
       {"files",
@@ -1176,7 +1177,7 @@ const std::vector<SettingsPage>& SettingsPages() {
             {
                 {"performance.memory_limit_mb",
                  "Memory limit",
-                 "Hard cap in MiB for Nightcap and Roblox.",
+                 "Hard cap in MiB for NightcapBrothers and Roblox.",
                  SettingKind::kNumber,
                  {},
                  "0",
@@ -1276,7 +1277,7 @@ const std::vector<SettingsPage>& SettingsPages() {
                  "Discord app",
                  "Roblox shows your activity as Roblox itself.",
                  SettingKind::kChoice,
-                 {{"nightcap", "Nightcap"}, {"roblox", "Roblox"}},
+                 {{"nightcap", "NightcapBrothers"}, {"roblox", "Roblox"}},
                  "nightcap",
                  {}},
                 {"integrations.discord_rpc.application_id",
@@ -1415,7 +1416,7 @@ const std::vector<SettingsPage>& SettingsPages() {
                  "Keep the sign-in in the keyring",
                  "Saves the Roblox sign-in with libsecret, such as GNOME "
                  "Keyring or KWallet, instead of a private file. Applies the "
-                 "next time Nightcap starts. Turning it off signs you out.",
+                 "next time NightcapBrothers starts. Turning it off signs you out.",
                  SettingKind::kToggle,
                  {},
                  "false",
@@ -1438,7 +1439,7 @@ const std::vector<SettingsPage>& SettingsPages() {
             {},
             false,
             "Leave the Roblox library empty to run the verified build "
-            "Nightcap downloads."},
+            "NightcapBrothers downloads."},
            {"Launcher",
             {
                 {"launcher.open_game_directly",
@@ -1453,7 +1454,7 @@ const std::vector<SettingsPage>& SettingsPages() {
                  "Servers to remember",
                  "Kept in servers.json in the state folder, with the codes "
                  "of private servers. Off keeps none and empties the list "
-                 "when Nightcap next starts.",
+                 "when NightcapBrothers next starts.",
                  SettingKind::kNumber,
                  {},
                  "20",
@@ -1473,7 +1474,7 @@ const std::vector<SettingsPage>& SettingsPages() {
                 {"roblox_links",
                  "Open Roblox links",
                  "Play buttons and server links on the Roblox website open "
-                 "Nightcap. Off gives them back to the desktop's default.",
+                 "NightcapBrothers. Off gives them back to the desktop's default.",
                  SettingKind::kLinkHandler,
                  {},
                  "",
