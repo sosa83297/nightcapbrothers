@@ -637,6 +637,13 @@ const std::vector<SettingsPage>& SettingsPages() {
                       {},
                       "false",
                       {}}),
+                Live({"overlay.performance",
+                      "Performance",
+                      "Processor, memory and frame time.",
+                      SettingKind::kToggle,
+                      {},
+                      "false",
+                      {}}),
                 Live({"overlay.position",
                       "Position",
                       "",
@@ -1820,7 +1827,7 @@ bool SettingsDocument::IsActive(std::string_view key) const {
     return false;
   }
   if (key == "overlay.position" && !IsSwitchedOn("overlay.fps") &&
-      !IsSwitchedOn("overlay.ping")) {
+      !IsSwitchedOn("overlay.ping") && !IsSwitchedOn("overlay.performance")) {
     return false;
   }
   if (key == "graphics.present_mode" &&

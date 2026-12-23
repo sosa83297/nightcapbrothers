@@ -183,6 +183,9 @@ overlay:
   # Booleans (default: false): keep the frame rate and ping on screen in game.
   fps: false
   ping: false
+  # Boolean (default: false): also show processor use, memory in use and
+  # frame time.
+  performance: false
   # String (default: bottom_left): where the frame rate and ping go:
   # top_center, top_right, bottom_left, bottom_center, or bottom_right.
   position: bottom_left

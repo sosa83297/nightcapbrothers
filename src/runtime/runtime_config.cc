@@ -317,7 +317,8 @@ RuntimeConfig RuntimeConfig::FromEnvironment(const Environment& environment) {
   for (const auto& [name, field] :
        {std::pair{"MOCKTAIL_OVERLAY_LOCATION", &config.overlay_.location},
         std::pair{"MOCKTAIL_OVERLAY_FPS", &config.overlay_.fps},
-        std::pair{"MOCKTAIL_OVERLAY_PING", &config.overlay_.ping}}) {
+        std::pair{"MOCKTAIL_OVERLAY_PING", &config.overlay_.ping},
+        std::pair{"MOCKTAIL_OVERLAY_PERFORMANCE", &config.overlay_.performance}}) {
     if (const std::optional<bool> shown = InputEnabled(environment, name)) {
       *field = *shown;
     }

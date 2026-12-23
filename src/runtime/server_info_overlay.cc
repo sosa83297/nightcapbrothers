@@ -13,6 +13,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <fstream>
 #include <limits>
 #include <optional>
 #include <utility>
@@ -245,6 +246,63 @@ std::string ReadingText(int value, const char* unit) {
   return (value >= 0 ? std::to_string(value) : std::string("--")) + unit;
 }
 
+// Processor use of the whole computer since the last call, from /proc/stat.
+class CpuMeter {
+ public:
+  int Percent() {
+    std::ifstream stat("/proc/stat");
+    std::string label;
+    std::uint64_t user = 0, nice = 0, system = 0, idle = 0, iowait = 0,
+                  irq = 0, softirq = 0, steal = 0;
+    if (!(stat >> label >> user >> nice >> system >> idle >> iowait >> irq >>
+          softirq >> steal)) {
+      return -1;
+    }
+    const std::uint64_t busy = user + nice + system + irq + softirq + steal;
+    const std::uint64_t total = busy + idle + iowait;
+    const bool first = total_ == 0;
+    const std::uint64_t busy_step = busy - busy_;
+    const std::uint64_t total_step = total - total_;
+    busy_ = busy;
+    total_ = total;
+    if (first || total_step == 0) return -1;
+    return static_cast<int>(std::lround(100.0 * busy_step / total_step));
+  }
+
+ private:
+  std::uint64_t busy_ = 0;
+  std::uint64_t total_ = 0;
+};
+
+// Memory in use on the whole computer, in GiB, from /proc/meminfo.
+double UsedMemoryGiB() {
+  std::ifstream meminfo("/proc/meminfo");
+  std::string name, unit;
+  std::uint64_t kib = 0, total = 0, available = 0;
+  while (meminfo >> name >> kib) {
+    std::getline(meminfo, unit);
+    if (name == "MemTotal:") total = kib;
+    if (name == "MemAvailable:") available = kib;
+  }
+  return total > available ? (total - available) / (1024.0 * 1024.0) : -1.0;
+}
+
+// The frame time is the last second's average, worked out from the rate.
+std::string PerformanceText(int cpu, double memory_gib, int fps) {
+  char cpu_text[16] = "--";
+  char memory_text[16] = "--";
+  char frame_text[16] = "--";
+  if (cpu >= 0) std::snprintf(cpu_text, sizeof cpu_text, "%d%%", cpu);
+  if (memory_gib >= 0) {
+    std::snprintf(memory_text, sizeof memory_text, "%.1f GB", memory_gib);
+  }
+  if (fps > 0) {
+    std::snprintf(frame_text, sizeof frame_text, "%.1f ms", 1000.0 / fps);
+  }
+  return std::string("CPU ") + cpu_text + "   RAM " + memory_text +
+         "   frame " + frame_text;
+}
+
 std::optional<Card> DrawPopup(Fonts* fonts, float scale,
                               const std::string& place) {
   if (!OpenFonts(fonts, scale)) {
@@ -284,7 +342,8 @@ std::optional<Card> DrawPopup(Fonts* fonts, float scale,
 }
 
 std::optional<Card> DrawHud(Fonts* fonts, float scale, bool show_fps, int fps,
-                            bool show_ping, int ping_ms) {
+                            bool show_ping, int ping_ms,
+                            const std::string& performance) {
   if (!OpenFonts(fonts, scale)) {
     return std::nullopt;
   }
@@ -314,12 +373,27 @@ std::optional<Card> DrawHud(Fonts* fonts, float scale, bool show_fps, int fps,
   if (show_fps && show_ping) {
     width += group_gap;
   }
+  float performance_width = 0.0F;
+  if (!performance.empty()) {
+    performance_width = static_cast<float>(std::max(
+        TextWidth(fonts->bold, performance),
+        TextWidth(fonts->bold, "CPU 100%   RAM 99.9 GB   frame 999.9 ms")));
+    width += performance_width;
+    if (show_fps || show_ping) {
+      width += group_gap;
+    }
+  }
   width = std::ceil(width);
   Canvas canvas(static_cast<int>(width), static_cast<int>(height));
   const float center_y = height / 2.0F;
   DrawCapsule(&canvas, width, height, kPanel);
 
   float cursor = pad;
+  if (!performance.empty()) {
+    // Right of the others, at a place that does not depend on them.
+    DrawText(&canvas, fonts->bold, performance,
+             width - pad - performance_width, center_y, kInk);
+  }
   if (show_fps) {
     DrawText(&canvas, fonts->bold, fps_text,
              cursor + (fps_width - fps_text_width) / 2.0F, center_y, kInk);
@@ -404,9 +478,10 @@ namespace {
 
 void LogSettings(const OverlayConfig& config) {
   std::fprintf(stderr,
-               "  [server-info] location %s, fps %s, ping %s, stats at %s\n",
+               "  [server-info] location %s, fps %s, ping %s, performance %s, stats at %s\n",
                config.location ? "on" : "off", config.fps ? "on" : "off",
                config.ping ? "on" : "off",
+               config.performance ? "on" : "off",
                std::string(OverlayPositionName(config.position)).c_str());
 }
 
@@ -418,6 +493,7 @@ bool ServerInfoOverlay::Content::operator==(const Content& other) const {
          hud_alpha == other.hud_alpha && place == other.place &&
          ping_ms == other.ping_ms && fps == other.fps &&
          show_fps == other.show_fps && show_ping == other.show_ping &&
+         performance == other.performance &&
          position == other.position &&
          location_offset == other.location_offset &&
          pixel_width == other.pixel_width &&
@@ -487,6 +563,10 @@ void ServerInfoOverlay::Run() {
                 : OverlayConfigReloader(config_file_, config);
   bool hud_fps = config.fps;
   bool hud_ping = config.ping;
+  bool hud_performance = config.performance;
+  CpuMeter cpu;
+  std::string performance;
+  std::int64_t measured_at = 0;
   float popup_opacity = 0.0F;
   float hud_opacity = 0.0F;
   bool fading = false;
@@ -517,12 +597,14 @@ void ServerInfoOverlay::Run() {
                    reload_error.c_str());
     }
     const bool looks_up = config.location;
-    const bool shows_hud = config.fps || config.ping;
+    const bool shows_hud =
+        config.fps || config.ping || config.performance;
     monitor_.WantLocation(ServerMonitor::Wanter::kOverlay, looks_up);
     monitor_.WantPing(ServerMonitor::Wanter::kOverlay, config.ping);
     if (shows_hud) {
       hud_fps = config.fps;
       hud_ping = config.ping;
+      hud_performance = config.performance;
     }
     const ServerSnapshot server = monitor_.Snapshot();
     if (server.join != seen_join) {
@@ -557,7 +639,12 @@ void ServerInfoOverlay::Run() {
     const bool can_show = ttf_ready && viewport.valid();
     const bool want_popup = can_show && looks_up && now < notice_until;
     const bool want_hud = can_show && shows_hud && in_game &&
-                          StatsHaveSomethingToShow(hud_fps, hud_ping, ping);
+                          (hud_performance || StatsHaveSomethingToShow(
+                                                  hud_fps, hud_ping, ping));
+    if (hud_performance && now - measured_at >= kSecondUs) {
+      measured_at = now;
+      performance = PerformanceText(cpu.Percent(), UsedMemoryGiB(), fps);
+    }
     if (!can_show) {
       popup_opacity = 0.0F;
       hud_opacity = 0.0F;
@@ -592,6 +679,7 @@ void ServerInfoOverlay::Run() {
         content.fps = hud_fps ? fps : -1;
         content.ping_ms = hud_ping ? ping.value_or(-1) : -1;
         content.position = config.position;
+        if (hud_performance) content.performance = performance;
       }
       content.location_offset = config.location_offset;
       content.pixel_width = viewport.pixel_width;
@@ -620,9 +708,11 @@ void ServerInfoOverlay::Run() {
          hud_drawn.ping_ms != content.ping_ms ||
          hud_drawn.show_fps != content.show_fps ||
          hud_drawn.show_ping != content.show_ping ||
+         hud_drawn.performance != content.performance ||
          hud_drawn.scale != content.scale)) {
       hud_card = DrawHud(&fonts, content.scale, content.show_fps, content.fps,
-                         content.show_ping, content.ping_ms);
+                         content.show_ping, content.ping_ms,
+                         content.performance);
       hud_drawn = content;
     }
     if ((content.show_popup && !popup_card.has_value()) ||

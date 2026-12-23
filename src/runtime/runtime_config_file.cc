@@ -247,6 +247,7 @@ bool ValidateAndMap(const ValueMap& yaml, ValueMap* environment,
       "overlay.location_offset",
       "overlay.fps",
       "overlay.ping",
+      "overlay.performance",
       "overlay.position",
       "compatibility.desktop_playability",
       "network.use_system_proxy",
@@ -527,7 +528,8 @@ bool ValidateAndMap(const ValueMap& yaml, ValueMap* environment,
   for (const auto& [key, variable] :
        {std::pair{"overlay.location", "MOCKTAIL_OVERLAY_LOCATION"},
         std::pair{"overlay.fps", "MOCKTAIL_OVERLAY_FPS"},
-        std::pair{"overlay.ping", "MOCKTAIL_OVERLAY_PING"}}) {
+        std::pair{"overlay.ping", "MOCKTAIL_OVERLAY_PING"},
+        std::pair{"overlay.performance", "MOCKTAIL_OVERLAY_PERFORMANCE"}}) {
     if (const auto shown = value(key); shown.has_value()) {
       bool parsed = false;
       if (!ParseBoolean(*shown, &parsed)) {
@@ -1354,6 +1356,8 @@ bool ExportRuntimeConfigEnvironment(const RuntimeConfig& config,
                           config.overlay().fps ? "on" : "off", error) &&
       SetEnvironmentValue("MOCKTAIL_OVERLAY_PING",
                           config.overlay().ping ? "on" : "off", error) &&
+      SetEnvironmentValue("MOCKTAIL_OVERLAY_PERFORMANCE",
+                          config.overlay().performance ? "on" : "off", error) &&
       SetEnvironmentValue("MOCKTAIL_OVERLAY_POSITION",
                           std::string(OverlayPositionName(
                               config.overlay().position)),

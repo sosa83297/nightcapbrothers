@@ -96,6 +96,8 @@ struct OverlayConfig {
   int location_offset = 12;
   bool fps = false;
   bool ping = false;
+  // CPU, memory and frame time beside the frame rate.
+  bool performance = false;
   OverlayPosition position = OverlayPosition::kBottomLeft;
   bool valid = true;
 };

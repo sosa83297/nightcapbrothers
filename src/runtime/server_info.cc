@@ -213,7 +213,8 @@ OverlayConfigReloader::Stamp StampOf(const std::filesystem::path& file) {
 bool SameOverlay(const OverlayConfig& a, const OverlayConfig& b) {
   return a.location == b.location &&
          a.location_offset == b.location_offset && a.fps == b.fps &&
-         a.ping == b.ping && a.position == b.position;
+         a.ping == b.ping &&
+         a.performance == b.performance && a.position == b.position;
 }
 
 }
@@ -279,6 +280,7 @@ std::optional<OverlayConfig> OverlayConfigReloader::Reload(
   take_changed(&OverlayConfig::location_offset);
   take_changed(&OverlayConfig::fps);
   take_changed(&OverlayConfig::ping);
+  take_changed(&OverlayConfig::performance);
   take_changed(&OverlayConfig::position);
   seen_ = *read;
   if (SameOverlay(next, current)) {

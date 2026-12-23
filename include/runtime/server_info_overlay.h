@@ -57,6 +57,8 @@ class ServerInfoOverlay final {
     int fps = -1;
     bool show_fps = false;
     bool show_ping = false;
+    // Empty when the performance readings are off.
+    std::string performance;
     OverlayPosition position = OverlayPosition::kBottomLeft;
     int location_offset = 12;
     int pixel_width = 0;

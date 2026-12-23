@@ -184,7 +184,7 @@ TEST_F(SettingsModelTest, EveryConfigKeyHasARow) {
            "launcher.open_game_directly", "launcher.home_background",
            "launcher.home_background_image", "launcher.window_opacity",
            "overlay.location", "overlay.location_offset", "overlay.fps",
-           "overlay.ping", "overlay.position",
+           "overlay.ping", "overlay.performance", "overlay.position",
            "network.use_system_proxy", "network.proxy_scheme",
            "network.proxy_username", "network.proxy_password",
            "network.ca_bundle",
@@ -1311,7 +1311,7 @@ TEST_F(SettingsModelTest, MarksTheSettingsThatApplyWithoutARestart) {
   }
   EXPECT_EQ(live, (std::set<std::string_view>{
                       "overlay.location", "overlay.location_offset",
-                      "overlay.fps", "overlay.ping", "overlay.position",
+                      "overlay.fps", "overlay.ping", "overlay.performance", "overlay.position",
                       "window.title", "input.raw_mouse",
                       "input.controller_deadzone",
                       "performance.memory_limit_mb", "audio.output_device",
