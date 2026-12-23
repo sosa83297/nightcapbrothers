@@ -1,3 +1,4 @@
+// Modified by NightcapBrothers.
 // The launcher's Home and Servers pages and the Play bar under them.
 #ifndef NIGHTCAP_UI_LAUNCHER_PAGES_H_
 #define NIGHTCAP_UI_LAUNCHER_PAGES_H_
@@ -10,6 +11,8 @@
 #include <string>
 #include <string_view>
 #include <vector>
+
+#include "ui/theme_colors.h"
 
 namespace nightcap::ui {
 
@@ -58,6 +61,9 @@ struct LauncherPages {
 };
 
 LauncherPages BuildLauncherPages(LauncherHost host);
+
+// The colours Home's drawn banner uses from its next draw on.
+void SetSceneColors(const ThemeColors& theme);
 
 }  // namespace nightcap::ui
 

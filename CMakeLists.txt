@@ -531,6 +531,7 @@ add_library(mocktail_settings_model STATIC
   src/ui/settings_model.cc
   src/ui/slot_files.cc
   src/ui/sound_slots.cc
+  src/ui/theme_colors.cc
 )
 add_library(Mocktail::SettingsModel ALIAS mocktail_settings_model)
 target_include_directories(mocktail_settings_model PUBLIC include)

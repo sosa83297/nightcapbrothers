@@ -2,6 +2,7 @@
 #include "ui/settings_model.h"
 
 #include "ui/fflag_presets.h"
+#include "ui/theme_colors.h"
 
 #define JSON_NOEXCEPTION 1
 #include <algorithm>
@@ -49,6 +50,8 @@ std::vector<SettingsPage> MarkLive(std::vector<SettingsPage> pages) {
         setting.applies_here = key == "launcher.home_background" ||
                                key == "launcher.home_background_image" ||
                                key == "launcher.window_opacity" ||
+                               key == nightcap::ui::kMainColorKey ||
+                               key == nightcap::ui::kSecondColorKey ||
                                key == "vr.play_button";
       }
     }
@@ -1030,6 +1033,35 @@ const std::vector<SettingsPage>& SettingsPages() {
        "nightcap-look-symbolic",
        "Customize",
        {
+           {"Colors",
+            {
+                {nightcap::ui::kMainColorKey,
+                 "Main color",
+                 "The chosen item, buttons and background.",
+                 SettingKind::kColor,
+                 {},
+                 nightcap::ui::kDefaultMainColor,
+                 {}},
+                {nightcap::ui::kSecondColorKey,
+                 "Second color",
+                 "The Play button and switches that are on.",
+                 SettingKind::kColor,
+                 {},
+                 nightcap::ui::kDefaultSecondColor,
+                 {}},
+                {"default_colors",
+                 "Default colors",
+                 "Back to purple and green.",
+                 SettingKind::kDefaultColors,
+                 {},
+                 "",
+                 {}},
+            },
+            {},
+            {},
+            false,
+            "They change right away here, and in the F8 menu the next time it "
+            "opens."},
            {"Font",
             {
                 {"font",
@@ -1923,7 +1955,10 @@ bool SettingsDocument::IsChanged(const Setting& setting) const {
     case SettingKind::kSound:
     case SettingKind::kLinkHandler:
     case SettingKind::kPotato:
+    case SettingKind::kDefaultColors:
       return false;
+    case SettingKind::kColor:
+      return value != fallback;
   }
   return false;
 }

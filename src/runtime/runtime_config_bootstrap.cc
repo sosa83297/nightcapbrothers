@@ -1,3 +1,4 @@
+// Modified by NightcapBrothers.
 // Modified by vii from komaruworld/mocktail. See README "About this fork".
 #include "runtime/runtime_config_bootstrap.h"
 
@@ -66,6 +67,10 @@ launcher:
   # home_background_image: /home/you/Pictures/dusk.jpg
   # Integer 50-100 (default: 100): the launcher window's opacity in percent.
   window_opacity: 100
+  # Colours in quotes (defaults: "#6200ea" and "#00c853"): the launcher's and
+  # the in-game menu's two colours.
+  # main_color: "#6200ea"
+  # second_color: "#00c853"
 
 auth:
   use_libsecret: false

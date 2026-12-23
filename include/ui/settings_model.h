@@ -27,6 +27,10 @@ enum class SettingKind {
   kResolution,
   // On while the lightest graphics settings are in use. See SetPotatoMode.
   kPotato,
+  // A colour as "#rrggbb", with a colour picker.
+  kColor,
+  // A button that puts both launcher colours back.
+  kDefaultColors,
   kToggle,
   kFrameRate,
   kNumber,

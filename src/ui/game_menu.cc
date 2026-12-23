@@ -18,6 +18,7 @@
 #include "runtime/hud_font.h"
 #include "runtime/hud_panel_layers.h"
 #include "ui/settings_model.h"
+#include "ui/theme_colors.h"
 #include "window/host_event_hook.h"
 
 namespace nightcap::ui {
@@ -41,11 +42,8 @@ constexpr std::string_view kRowKeys[] = {
     "graphics.backend",
 };
 
-constexpr SDL_Color kPanel{24, 22, 30, 242};
-constexpr SDL_Color kPicked{94, 75, 156, 255};
 constexpr SDL_Color kInk{255, 255, 255, 255};
 constexpr SDL_Color kMuted{178, 172, 194, 255};
-constexpr SDL_Color kOn{63, 212, 125, 255};
 constexpr SDL_Color kNotice{245, 197, 66, 255};
 
 // Sizes in units of the design, times the scale that fits the window.
@@ -55,6 +53,13 @@ constexpr float kTitle = 34.0F;
 constexpr float kHeading = 22.0F;
 constexpr float kRow = 25.0F;
 constexpr float kFooter = 44.0F;
+
+SDL_Color Sdl(const Rgb& color, Uint8 alpha = 255) {
+  const auto part = [](double value) {
+    return static_cast<Uint8>(std::lround(value * 255));
+  };
+  return {part(color.r), part(color.g), part(color.b), alpha};
+}
 
 const Setting* FindSetting(std::string_view key) {
   for (const auto& page : mocktail::ui::SettingsPages()) {
@@ -190,7 +195,15 @@ class GameMenu {
   bool Load() {
     std::string error;
     document_ = std::make_unique<SettingsDocument>(config_file_);
-    if (document_->Load(&error)) return true;
+    if (document_->Load(&error)) {
+      const ThemeColors theme = ThemeFrom(document_->Value(kMainColorKey),
+                                          document_->Value(kSecondColorKey));
+      panel_ = Sdl(Mix({0.035, 0.035, 0.05}, theme.main, 0.06), 245);
+      picked_fill_ = Sdl(theme.main);
+      picked_ink_ = Sdl(InkOn(theme.main));
+      on_ = Sdl(OnDark(theme.second));
+      return true;
+    }
     Fail(error);
     return false;
   }
@@ -341,9 +354,9 @@ class GameMenu {
     if (panel == nullptr) return;
     const float pad = kPad * scale_;
     Fill(panel, 0, 0, static_cast<float>(width_), static_cast<float>(height),
-         kPanel);
+         panel_);
     float y = 0;
-    Write(panel, "NightcapBrothers", pad, y, kTitle * scale_, kInk);
+    Write(panel, "NightcapBrothers", pad, y, kTitle * scale_, on_);
     Write(panel, "F8 closes", -pad, y, kTitle * scale_, kMuted);
     y += kTitle * scale_;
     row_tops_.clear();
@@ -358,20 +371,21 @@ class GameMenu {
       }
       row_tops_.push_back(y);
       if (index == picked_) {
-        Fill(panel, pad / 2, y, width_ - pad, kRow * scale_, kPicked);
+        Fill(panel, pad / 2, y, width_ - pad, kRow * scale_, picked_fill_);
       }
-      Write(panel, std::string(setting.title), pad, y, kRow * scale_, kInk);
+      const SDL_Color ink = index == picked_ ? picked_ink_ : kInk;
+      Write(panel, std::string(setting.title), pad, y, kRow * scale_, ink);
       const bool lit = IsSwitch(setting) && IsOn(setting);
       Write(panel,
             IsSwitch(setting) ? Shown(setting) : "< " + Shown(setting) + " >",
-            -pad, y, kRow * scale_, lit ? kOn : kInk);
+            -pad, y, kRow * scale_, lit && index != picked_ ? on_ : ink);
       y += kRow * scale_;
     }
     const float line = kFooter * scale_ / 2;
     Write(panel, "Up / Down: choose     Left / Right: change", pad, y, line,
           kMuted);
     Write(panel, notice_, pad, y + line, line,
-          failed_ || restart_needed_ ? kNotice : kOn);
+          failed_ || restart_needed_ ? kNotice : on_);
     std::vector<std::uint8_t> rgba(static_cast<std::size_t>(width_) * height *
                                    4);
     for (int row = 0; row < height; ++row) {
@@ -388,6 +402,10 @@ class GameMenu {
     }
   }
 
+  SDL_Color panel_{24, 22, 30, 242};
+  SDL_Color picked_fill_{98, 0, 234, 255};
+  SDL_Color picked_ink_ = kInk;
+  SDL_Color on_{0, 200, 83, 255};
   std::filesystem::path config_file_;
   std::filesystem::path fflags_file_;
   std::vector<const Setting*> rows_;

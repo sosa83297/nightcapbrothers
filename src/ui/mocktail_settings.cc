@@ -49,6 +49,7 @@
 #include "ui/cursor_slots.h"
 #include "ui/link_handler.h"
 #include "ui/settings_model.h"
+#include "ui/theme_colors.h"
 #include "ui/sound_slots.h"
 
 namespace {
@@ -349,9 +350,9 @@ struct SettingsWindow {
   std::filesystem::path place_cache;
   std::vector<GtkWidget*> tile_rows;
   GtkWidget* launch_bar = nullptr;
-  // Translucent fills for launcher.window_opacity; empty while it is 100.
-  GtkCssProvider* opacity_style = nullptr;
-  int opacity_shown = 100;
+  // The user's colours, with launcher.window_opacity applied.
+  GtkCssProvider* look_style = nullptr;
+  std::string look_shown;
   // Home's banner runs under this header bar.
   AdwToolbarView* content_toolbar = nullptr;
   AdwHeaderBar* content_header = nullptr;
@@ -662,6 +663,15 @@ void RefreshRow(Row* row, bool keep_edit) {
           ADW_SWITCH_ROW(row->widget),
           mocktail::ui::PotatoModeOn(row->window->fflags.file()));
       break;
+    case SettingKind::kColor: {
+      const std::string text = value.empty() ? Text(setting.default_value) : value;
+      GdkRGBA color;
+      if (gdk_rgba_parse(&color, text.c_str())) {
+        gtk_color_dialog_button_set_rgba(GTK_COLOR_DIALOG_BUTTON(row->pick),
+                                         &color);
+      }
+      break;
+    }
     case SettingKind::kLinkHandler:
       adw_switch_row_set_active(ADW_SWITCH_ROW(row->widget),
                                 nightcap::ui::OpensRobloxLinks());
@@ -670,6 +680,7 @@ void RefreshRow(Row* row, bool keep_edit) {
     case SettingKind::kFolder:
     case SettingKind::kCache:
     case SettingKind::kNightcapRelease:
+    case SettingKind::kDefaultColors:
       break;
   }
 }
@@ -687,36 +698,36 @@ void ShowChanged(SettingsWindow* window) {
   }
 }
 
-// Only the window's own fills turn translucent; text, controls, popovers and
-// dialogs stay solid.
-void ApplyWindowOpacity(SettingsWindow* window) {
+void RedrawPictures(GtkWidget* widget) {
+  if (GTK_IS_DRAWING_AREA(widget)) gtk_widget_queue_draw(widget);
+  for (GtkWidget* child = gtk_widget_get_first_child(widget); child != nullptr;
+       child = gtk_widget_get_next_sibling(child)) {
+    RedrawPictures(child);
+  }
+}
+
+// The user's two colours. Only the window's own fills turn translucent; text,
+// controls, popovers and dialogs stay solid.
+void ApplyLook(SettingsWindow* window) {
   const int percent = nightcap::ui::WindowOpacityInUse(
       window->document.Value(nightcap::ui::kWindowOpacityKey),
       std::getenv(nightcap::ui::kWindowOpacityVariable));
-  if (window->opacity_style == nullptr) {
-    if (percent == 100) return;
-    window->opacity_style = gtk_css_provider_new();
+  const nightcap::ui::ThemeColors theme = nightcap::ui::ThemeFrom(
+      window->document.Value(nightcap::ui::kMainColorKey),
+      window->document.Value(nightcap::ui::kSecondColorKey));
+  const std::string css = nightcap::ui::ThemeCss(theme, percent);
+  if (window->look_style == nullptr) {
+    window->look_style = gtk_css_provider_new();
     gtk_style_context_add_provider_for_display(
-        gdk_display_get_default(), GTK_STYLE_PROVIDER(window->opacity_style),
+        gdk_display_get_default(), GTK_STYLE_PROVIDER(window->look_style),
         GTK_STYLE_PROVIDER_PRIORITY_APPLICATION + 1);
-  } else if (percent == window->opacity_shown) {
+  } else if (css == window->look_shown) {
     return;
   }
-  window->opacity_shown = percent;
-  std::string css;
-  if (percent < 100) {
-    char alpha[8];
-    std::snprintf(alpha, sizeof(alpha), "%.2f", percent / 100.0);
-    const std::string window_fill = std::string("rgba(31, 31, 35, ") + alpha + ")";
-    const std::string sidebar_fill = std::string("rgba(36, 36, 41, ") + alpha + ")";
-    css = ":root { --window-bg-color: " + window_fill + "; --view-bg-color: " +
-          window_fill + "; --headerbar-bg-color: " + window_fill +
-          "; --headerbar-backdrop-color: " + window_fill + "; --sidebar-bg-color: " +
-          sidebar_fill + "; --sidebar-backdrop-color: " + sidebar_fill +
-          "; --card-bg-color: rgba(42, 42, 46, " + alpha + "); }\n";
-  }
-  gtk_css_provider_load_from_string(window->opacity_style, css.c_str());
-  std::cerr << "  [launcher] window opacity " << percent << "%\n";
+  window->look_shown = css;
+  gtk_css_provider_load_from_string(window->look_style, css.c_str());
+  nightcap::ui::SetSceneColors(theme);
+  if (window->widget != nullptr) RedrawPictures(window->widget);
 }
 
 // Shows every row as the file has it. Text typed into a row and not saved
@@ -728,7 +739,7 @@ void RefreshRows(SettingsWindow* window, const Row* saved_row = nullptr) {
   }
   window->refreshing = false;
   ShowChanged(window);
-  ApplyWindowOpacity(window);
+  ApplyLook(window);
   if (window->launcher_refresh) window->launcher_refresh();
 }
 
@@ -948,7 +959,7 @@ void SaveStepped(SettingsWindow* window) {
   gtk_widget_set_visible(window->undo, window->document.CanUndo());
   ShowChanged(window);
   if (row->setting->applies_here) {
-    ApplyWindowOpacity(window);
+    ApplyLook(window);
     if (window->launcher_refresh) window->launcher_refresh();
   }
 }
@@ -1264,6 +1275,31 @@ void OnResolutionChanged(GObject* object, GParamSpec*, gpointer user_data) {
   const bool saved = document.SetResolution(
       Text(row->setting->choices[selected].value), &error);
   ShowSaved(row, before, saved, error);
+}
+
+void OnColorChanged(GObject* object, GParamSpec*, gpointer user_data) {
+  Row* row = static_cast<Row*>(user_data);
+  const GdkRGBA* color =
+      gtk_color_dialog_button_get_rgba(GTK_COLOR_DIALOG_BUTTON(object));
+  if (color == nullptr) return;
+  Apply(row, nightcap::ui::ColorText({color->red, color->green, color->blue}));
+}
+
+void OnDefaultColors(GtkButton*, gpointer user_data) {
+  auto* window = static_cast<SettingsWindow*>(user_data);
+  SettingsDocument& document = EditDocument(window);
+  for (const std::string_view key :
+       {nightcap::ui::kMainColorKey, nightcap::ui::kSecondColorKey}) {
+    std::string error;
+    if (!document.Set(key, "", &error)) {
+      ShowError(window, error);
+      break;
+    }
+  }
+  // Undo would bring back only one of the two.
+  document.ForgetUndo();
+  gtk_widget_set_visible(window->undo, FALSE);
+  RefreshRows(window);
 }
 
 void OnDeviceChanged(GObject* object, GParamSpec*, gpointer user_data) {
@@ -2306,6 +2342,27 @@ void AddRow(SettingsWindow* window, GtkWidget* container,
       g_signal_connect(row.widget, "notify::active",
                        G_CALLBACK(OnToggleChanged), &row);
       break;
+    case SettingKind::kColor: {
+      row.widget = adw_action_row_new();
+      GtkColorDialog* dialog = gtk_color_dialog_new();
+      gtk_color_dialog_set_with_alpha(dialog, FALSE);
+      gtk_color_dialog_set_title(dialog, Text(setting.title).c_str());
+      row.pick = gtk_color_dialog_button_new(dialog);
+      gtk_widget_set_valign(row.pick, GTK_ALIGN_CENTER);
+      SetAccessibleLabel(row.pick, "Choose the " + Text(setting.title));
+      adw_action_row_add_suffix(ADW_ACTION_ROW(row.widget), row.pick);
+      g_signal_connect(row.pick, "notify::rgba", G_CALLBACK(OnColorChanged),
+                       &row);
+      break;
+    }
+    case SettingKind::kDefaultColors: {
+      row.widget = adw_action_row_new();
+      GtkWidget* button = gtk_button_new_with_label("Use default");
+      gtk_widget_set_valign(button, GTK_ALIGN_CENTER);
+      adw_action_row_add_suffix(ADW_ACTION_ROW(row.widget), button);
+      g_signal_connect(button, "clicked", G_CALLBACK(OnDefaultColors), window);
+      break;
+    }
     case SettingKind::kPotato:
       row.widget = adw_switch_row_new();
       g_signal_connect(row.widget, "notify::active",
@@ -2561,7 +2618,8 @@ void AddRow(SettingsWindow* window, GtkWidget* container,
       setting.kind != SettingKind::kSound &&
       setting.kind != SettingKind::kLinkHandler &&
       setting.kind != SettingKind::kResolution &&
-      setting.kind != SettingKind::kPotato) {
+      setting.kind != SettingKind::kPotato &&
+      setting.kind != SettingKind::kDefaultColors) {
     row.reset = NewResetButton(&row);
     adw_action_row_add_suffix(ADW_ACTION_ROW(row.widget), row.reset);
     // Before the row's own control, so the control stays at the edge.
@@ -3111,7 +3169,7 @@ void AddLauncherPages(SettingsWindow* window, GtkWidget* stack) {
   gtk_stack_add_named(GTK_STACK(stack), pages.home, "home");
   gtk_stack_add_named(GTK_STACK(stack), pages.servers, "servers");
   window->launch_bar = pages.bar;
-  ApplyWindowOpacity(window);
+  ApplyLook(window);
   if (pages.version_slot != nullptr) {
     gtk_box_append(GTK_BOX(pages.version_slot), BuildVersionPill(window));
   }

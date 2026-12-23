@@ -745,14 +745,25 @@ void FillHills(cairo_t* cr, int width, int height, double band,
   cairo_fill(cr);
 }
 
+// Set by SetSceneColors before the first draw.
+ThemeColors g_scene = ThemeFrom({}, {});
+
+unsigned SceneRgb(const Rgb& color, double amount) {
+  const Rgb mixed = Mix({0.025, 0.025, 0.04}, color, amount);
+  const auto part = [](double value) {
+    return static_cast<unsigned>(value * 255 + 0.5);
+  };
+  return part(mixed.r) << 16 | part(mixed.g) << 8 | part(mixed.b);
+}
+
 void DrawScene(GtkDrawingArea*, cairo_t* cr, int width, int height, gpointer) {
   const auto started = std::chrono::steady_clock::now();
   cairo_pattern_t* sky = cairo_pattern_create_linear(0, 0, 0, height);
-  for (const auto& [at, rgb] : {std::pair<double, unsigned>{0, 0x16151e},
-                                {0.38, 0x1b1927},
-                                {0.66, 0x2a2340},
-                                {0.86, 0x45364f},
-                                {1, 0x33293d}}) {
+  for (const auto& [at, rgb] : {std::pair<double, unsigned>{0, SceneRgb(g_scene.main, 0.08)},
+                                {0.38, SceneRgb(g_scene.main, 0.2)},
+                                {0.66, SceneRgb(g_scene.main, 0.42)},
+                                {0.86, SceneRgb(g_scene.main, 0.62)},
+                                {1, SceneRgb(g_scene.main, 0.4)}}) {
     cairo_pattern_add_color_stop_rgb(sky, at, ((rgb >> 16) & 0xff) / 255.0,
                                      ((rgb >> 8) & 0xff) / 255.0, (rgb & 0xff) / 255.0);
   }
@@ -781,8 +792,8 @@ void DrawScene(GtkDrawingArea*, cairo_t* cr, int width, int height, gpointer) {
   cairo_pop_group_to_source(cr);
   cairo_paint_with_alpha(cr, 0.5);
 
-  FillHills(cr, width, height, 134, kFarHills, 0x282236);
-  FillHills(cr, width, height, 88, kNearHills, 0x18151f);
+  FillHills(cr, width, height, 134, kFarHills, SceneRgb(g_scene.second, 0.34));
+  FillHills(cr, width, height, 88, kNearHills, SceneRgb(g_scene.second, 0.16));
 
   static bool logged = false;
   if (!logged) {
@@ -1647,6 +1658,8 @@ gboolean OnRefreshIdle(gpointer user_data) {
 }
 
 }  // namespace
+
+void SetSceneColors(const ThemeColors& theme) { g_scene = theme; }
 
 LauncherPages BuildLauncherPages(LauncherHost host) {
   auto* launcher = new Launcher;

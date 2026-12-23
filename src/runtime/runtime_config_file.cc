@@ -217,6 +217,8 @@ bool ValidateAndMap(const ValueMap& yaml, ValueMap* environment,
       "launcher.home_background",
       "launcher.home_background_image",
       "launcher.window_opacity",
+      "launcher.main_color",
+      "launcher.second_color",
       "appearance.theme",
       "graphics.backend",
       "graphics.frame_rate_limit",
@@ -800,6 +802,17 @@ bool ValidateAndMap(const ValueMap& yaml, ValueMap* environment,
       return false;
     }
     (*environment)["NIGHTCAP_HOME_BACKGROUND_IMAGE"] = *image;
+  }
+  // Only the settings window and the in-game menu read these.
+  for (const char* key : {"launcher.main_color", "launcher.second_color"}) {
+    const auto color = value(key);
+    if (color.has_value() &&
+        (color->size() != 7 || color->front() != '#' ||
+         color->find_first_not_of("0123456789abcdefABCDEF", 1) !=
+             std::string::npos)) {
+      *error = std::string(key) + " must be a colour like \"#6200ea\"";
+      return false;
+    }
   }
   if (const auto opacity = value("launcher.window_opacity"); opacity.has_value()) {
     int percent = 0;
