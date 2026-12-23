@@ -98,6 +98,9 @@ graphics:
   # load, to avoid stutter. Only applies with texture_compression on. Set false
   # if textures turn black on a low-memory GPU.
   # smooth_texture_loading: true
+  # String (default: normal): normal, low, or very_low. Lower draws textures
+  # from their smaller, blurrier copies. Vulkan only.
+  # texture_detail: normal
 
 assets:
   # Boolean (default: true): use asset_overlay's cursors, fonts and sounds.

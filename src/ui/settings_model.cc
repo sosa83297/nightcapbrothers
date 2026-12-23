@@ -567,16 +567,17 @@ const std::vector<SettingsPage>& SettingsPages() {
                  {},
                  "false",
                  {}},
-                {"texture_quality",
+                {"graphics.texture_detail",
                  "Texture quality",
-                 "Lower uses less video memory and looks blurrier.",
-                 SettingKind::kTextureQuality,
+                 "Lower is blurrier and easier on the graphics card. Needs "
+                 "Vulkan. Changes after the game restarts.",
+                 SettingKind::kChoice,
                  {
-                     {"", "Normal"},
-                     {"1", "Low"},
-                     {"2", "Very low"},
+                     {"normal", "Normal"},
+                     {"low", "Low"},
+                     {"very_low", "Very low"},
                  },
-                 "",
+                 "normal",
                  {}},
             }},
            {"Window",
@@ -1888,7 +1889,6 @@ bool SettingsDocument::IsChanged(const Setting& setting) const {
       return (value == "true") != (fallback == "true");
     case SettingKind::kChoice:
     case SettingKind::kResolution:
-    case SettingKind::kTextureQuality:
     case SettingKind::kDevice:
       return ChoiceIndex(setting, value) != ChoiceIndex(setting, fallback);
     case SettingKind::kFrameRate: {
@@ -2096,40 +2096,6 @@ bool FFlagsDocument::Save(std::string_view text, std::string* error) {
 }
 
 namespace {
-constexpr std::string_view kTextureFlag = "FIntDebugTextureManagerSkipMips";
-}  // namespace
-
-std::string TextureQuality(std::string_view fflags_text) {
-  std::vector<PresetFlag> flags;
-  std::string error;
-  if (!ParseFFlags(fflags_text, &flags, &error)) return {};
-  for (const PresetFlag& flag : flags) {
-    if (flag.name != kTextureFlag) continue;
-    std::string level = flag.value;
-    level.erase(std::remove(level.begin(), level.end(), '"'), level.end());
-    return level == "0" ? std::string() : level;
-  }
-  return {};
-}
-
-bool SetTextureQuality(FFlagsDocument* fflags, std::string_view level,
-                       std::string* error) {
-  Preset preset;
-  if (!ParseFFlags(fflags->Text(), &preset.flags, error)) return false;
-  preset.flags.erase(
-      std::remove_if(preset.flags.begin(), preset.flags.end(),
-                     [](const PresetFlag& flag) {
-                       return flag.name == kTextureFlag;
-                     }),
-      preset.flags.end());
-  if (!level.empty()) {
-    preset.flags.push_back(
-        {std::string(kTextureFlag), std::string(level), true});
-  }
-  return fflags->Save(FFlagsText(preset), error);
-}
-
-namespace {
 
 // Only names on Roblox's Fast Flag allowlist. It has none for particles or
 // animations; the lowest quality level is what thins effects out.
@@ -2146,13 +2112,12 @@ const std::vector<PresetFlag>& PotatoFlags() {
       {"DFIntCSGLevelOfDetailSwitchingDistanceL12", "0", true},
       {"DFIntCSGLevelOfDetailSwitchingDistanceL23", "0", true},
       {"DFIntCSGLevelOfDetailSwitchingDistanceL34", "0", true},
-      {"DFFlagTextureQualityOverrideEnabled", "true", true},
-      {"DFIntTextureQualityOverride", "0", true},
   };
   return flags;
 }
 
 constexpr std::string_view kPotatoResolution = "800x600";
+constexpr std::string_view kTextureDetailKey = "graphics.texture_detail";
 
 }  // namespace
 
@@ -2186,7 +2151,9 @@ bool SetPotatoMode(bool on, SettingsDocument* document, FFlagsDocument* fflags,
     }
     if (!fflags->Save(saved["fflags"].get<std::string>(), error) ||
         !document->SetResolution(saved["resolution"].get<std::string>(),
-                                 error)) {
+                                 error) ||
+        !document->Set(kTextureDetailKey, saved.value("texture_detail", ""),
+                       error)) {
       return false;
     }
     std::error_code failed;
@@ -2211,7 +2178,9 @@ bool SetPotatoMode(bool on, SettingsDocument* document, FFlagsDocument* fflags,
   // The copy comes first, so nothing is replaced without one.
   const std::string before = fflags->Text();
   const nlohmann::json saved = {{"fflags", before},
-                                {"resolution", document->Resolution()}};
+                                {"resolution", document->Resolution()},
+                                {"texture_detail",
+                                 document->Value(kTextureDetailKey)}};
   const runtime::RuntimeConfigSaveResult copied = runtime::SaveCheckedTextFile(
       backup, "", saved.dump(2) + "\n",
       [](const std::filesystem::path&) { return std::string(); });
@@ -2224,7 +2193,8 @@ bool SetPotatoMode(bool on, SettingsDocument* document, FFlagsDocument* fflags,
     std::filesystem::remove(backup, ignored);
     return false;
   }
-  if (!document->SetResolution(kPotatoResolution, error)) {
+  if (!document->Set(kTextureDetailKey, "very_low", error) ||
+      !document->SetResolution(kPotatoResolution, error)) {
     std::string undo_error;
     if (fflags->Save(before, &undo_error)) {
       std::filesystem::remove(backup, ignored);

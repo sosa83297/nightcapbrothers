@@ -25,8 +25,6 @@ enum class SettingKind {
   kChoice,
   // A drop-down that sets window.width and window.height together.
   kResolution,
-  // A drop-down that sets the texture detail flag in fflags.json.
-  kTextureQuality,
   // On while the lightest graphics settings are in use. See SetPotatoMode.
   kPotato,
   kToggle,
@@ -300,13 +298,6 @@ class FFlagsDocument {
   // The file's text as last read or saved. Empty when there is no file.
   std::string disk_;
 };
-
-// The texture level in fflags.json text: empty for Roblox's own detail.
-std::string TextureQuality(std::string_view fflags_text);
-
-// Saves `level` (empty, "1" or "2") in `fflags`, keeping the other flags.
-bool SetTextureQuality(FFlagsDocument* fflags, std::string_view level,
-                       std::string* error);
 
 // Holds what potato mode replaced. Potato mode is on while it exists.
 std::filesystem::path PotatoBackupFile(const std::filesystem::path& fflags);

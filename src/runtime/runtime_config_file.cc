@@ -223,6 +223,7 @@ bool ValidateAndMap(const ValueMap& yaml, ValueMap* environment,
       "graphics.vsync",
       "graphics.texture_compression",
       "graphics.smooth_texture_loading",
+      "graphics.texture_detail",
       "assets.overlay",
       "assets.texture_overrides",
       "graphics.present_mode",
@@ -603,6 +604,14 @@ bool ValidateAndMap(const ValueMap& yaml, ValueMap* environment,
       }
       (*environment)[variable] = parsed ? "1" : "0";
     }
+  }
+  if (const auto detail = value("graphics.texture_detail");
+      detail.has_value()) {
+    if (*detail != "normal" && *detail != "low" && *detail != "very_low") {
+      *error = "graphics.texture_detail must be normal, low, or very_low";
+      return false;
+    }
+    (*environment)["NIGHTCAP_TEXTURE_DETAIL"] = *detail;
   }
   if (const auto mode = value("graphics.present_mode"); mode.has_value()) {
     if (!RuntimeConfig::IsValidPresentMode(*mode)) {
@@ -1417,6 +1426,8 @@ bool ExportRuntimeConfigEnvironment(const RuntimeConfig& config,
                           config.texture_compression() ? "1" : "0", error) &&
       SetEnvironmentValue("MOCKTAIL_ETC2_ENCODE_BUDGET",
                           config.smooth_texture_loading() ? "1" : "0",
+                          error) &&
+      SetEnvironmentValue("NIGHTCAP_TEXTURE_DETAIL", config.texture_detail(),
                           error) &&
       SetEnvironmentValue("MOCKTAIL_ASSET_OVERLAY",
                           config.asset_overlay() ? "1" : "0", error) &&

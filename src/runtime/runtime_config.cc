@@ -467,6 +467,8 @@ RuntimeConfig RuntimeConfig::FromEnvironment(const Environment& environment) {
       environment.GetOr("MOCKTAIL_ETC2_BC_TRANSCODE", "1") != "0";
   config.smooth_texture_loading_ =
       environment.GetOr("MOCKTAIL_ETC2_ENCODE_BUDGET", "1") != "0";
+  config.texture_detail_ =
+      environment.GetOr("NIGHTCAP_TEXTURE_DETAIL", "normal");
   config.asset_overlay_ =
       environment.GetOr("MOCKTAIL_ASSET_OVERLAY", "1") != "0";
   config.texture_overrides_ =

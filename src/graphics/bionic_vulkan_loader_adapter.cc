@@ -1,3 +1,4 @@
+// Modified by NightcapBrothers.
 // Modified by vii from komaruworld/mocktail. See README "About this fork".
 // Android Vulkan loader ABI -> host Vulkan loader + SDL3 WSI.
 
@@ -4077,9 +4078,37 @@ VKAPI_ATTR VkResult VKAPI_CALL vkCreateImageView(
   return result;
 }
 
+// graphics.texture_detail, as levels down each texture's smaller copies.
+float TextureDetailBias() {
+  static const float bias = [] {
+    const char* value = std::getenv("NIGHTCAP_TEXTURE_DETAIL");
+    const std::string_view detail = value == nullptr ? "" : value;
+    // Every Vulkan driver takes a bias of 2; the ones for PCs take 15 or more.
+    const float levels = detail == "very_low" ? 4.0F
+                         : detail == "low"    ? 2.0F
+                                              : 0.0F;
+    if (levels > 0.0F) {
+      std::fprintf(stderr, "  [vulkan] texture detail %s: lod bias %g\n", value,
+                   levels);
+    }
+    return levels;
+  }();
+  return bias;
+}
+
 VKAPI_ATTR VkResult VKAPI_CALL vkCreateSampler(
     VkDevice device, const VkSamplerCreateInfo* create_info,
     const VkAllocationCallbacks* allocator, VkSampler* sampler) {
+  // Samplers without smaller copies, which most of the UI uses, and shadow
+  // samplers stay as they are.
+  if (const float bias = TextureDetailBias();
+      bias > 0.0F && create_info != nullptr && create_info->maxLod > 0.25F &&
+      create_info->compareEnable == VK_FALSE &&
+      create_info->unnormalizedCoordinates == VK_FALSE) {
+    VkSamplerCreateInfo blurrier = *create_info;
+    blurrier.mipLodBias = std::max(blurrier.mipLodBias, 0.0F) + bias;
+    return State().etc2.CreateSampler(device, &blurrier, allocator, sampler);
+  }
   return State().etc2.CreateSampler(device, create_info, allocator, sampler);
 }
 
