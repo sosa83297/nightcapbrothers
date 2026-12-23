@@ -43,7 +43,6 @@ std::vector<SettingsPage> MarkLive(std::vector<SettingsPage> pages) {
                               key != "integrations.discord_rpc.enabled";
         if (presence || key == "window.title" || key == "input.raw_mouse" ||
             key == "input.controller_deadzone" ||
-            key == "performance.memory_limit_mb" ||
             key == "audio.output_device") {
           setting.live = true;
         }
@@ -51,8 +50,7 @@ std::vector<SettingsPage> MarkLive(std::vector<SettingsPage> pages) {
                                key == "launcher.home_background_image" ||
                                key == "launcher.window_opacity" ||
                                key == nightcap::ui::kMainColorKey ||
-                               key == nightcap::ui::kSecondColorKey ||
-                               key == "vr.play_button";
+                               key == nightcap::ui::kSecondColorKey;
       }
     }
   }
@@ -652,6 +650,29 @@ const std::vector<SettingsPage>& SettingsPages() {
                       runtime::kMaximumOverlayLocationOffset,
                       1}),
             }},
+           {"Extra tools",
+            {
+                {"performance.gamemode",
+                 "GameMode",
+                 "Asks Linux to give the game more power while you play. Changes "
+                 "after the game restarts.",
+                 SettingKind::kChoice,
+                 {
+                     {"auto", "Automatic"},
+                     {"on", "On"},
+                     {"off", "Off"},
+                 },
+                 "auto",
+                 {}},
+                {"performance.mangohud",
+                 "MangoHud",
+                 "An extra overlay with FPS and more. Needs Vulkan and MangoHud "
+                 "installed. Changes after the game restarts.",
+                 SettingKind::kToggle,
+                 {},
+                 "false",
+                 {}},
+            }},
            {"Performance overlay",
             {
                 Live({"overlay.fps",
@@ -868,166 +889,6 @@ const std::vector<SettingsPage>& SettingsPages() {
                  {}, "true", {}},
             }},
        }},
-      {"vr",
-       "VR",
-       "nightcap-vr-symbolic",
-       "Display & input",
-       {
-           {"Headset",
-            {
-                {"vr.play_button",
-                 "Play VR button",
-                 "Adds Play VR next to Play, which starts the game in VR.",
-                 SettingKind::kToggle,
-                 {},
-                 "false",
-                 {}},
-                {kVrModeKey,
-                 "Start in VR",
-                 "Automatic starts in VR when SteamVR is running with a "
-                 "headset. --vr and --no-vr override this.",
-                 SettingKind::kChoice,
-                 {
-                     {"off", "Off"},
-                     {"auto", "Automatic"},
-                     {"on", "Always"},
-                 },
-                 "off",
-                 {}},
-                {"vr.runtime",
-                 "OpenXR runtime",
-                 "Automatic uses the running or registered runtime. A "
-                 "custom manifest overrides this.",
-                 SettingKind::kChoice,
-                 {
-                     {"auto", "Automatic"},
-                     {"system", "System default"},
-                     {"wivrn", "WiVRn"},
-                     {"monado", "Monado"},
-                     {"steamvr", "SteamVR"},
-                     {"alvr", "ALVR"},
-                 },
-                 "auto",
-                 {}},
-                {"vr.runtime_manifest", "Custom runtime manifest",
-                 "An OpenXR runtime's JSON file, used instead of the runtime "
-                 "above.",
-                 SettingKind::kFile, {}, "", {}},
-                {"vr.anti_aliasing",
-                 "Anti-aliasing",
-                 "SMAA keeps text sharper than FXAA, for a little more GPU "
-                 "time.",
-                 SettingKind::kChoice,
-                 {
-                     {"fxaa", "FXAA"},
-                     {"smaa", "SMAA"},
-                     {"off", "Off"},
-                 },
-                 "fxaa",
-                 {}},
-                {"vr.frame_rate_limit",
-                 "Frame rate limit",
-                 "Unlimited lets the headset set the pace.",
-                 SettingKind::kFrameRate,
-                 {
-                     {"-1", "Roblox setting"},
-                     {"display", "Match display"},
-                     {"unlimited", "Unlimited"},
-                     {"custom", "Custom"},
-                 },
-                 "unlimited",
-                 {}},
-            }},
-           {"Picture",
-            {
-                {"vr.render_scale",
-                 "Render scale",
-                 "Size of each eye, against what the headset asks for. "
-                 "Lower is faster and blurrier.",
-                 SettingKind::kNumber,
-                 {},
-                 "1",
-                 {},
-                 runtime::kMinimumVrRenderScale,
-                 runtime::kMaximumVrRenderScale,
-                 0.05},
-                {"vr.srgb",
-                 "Colour format",
-                 "Change it if the headset looks too dark or washed out. "
-                 "Automatic uses sRGB, except on SteamVR.",
-                 SettingKind::kChoice,
-                 {
-                     {"auto", "Automatic"},
-                     {"true", "sRGB"},
-                     {"false", "Linear"},
-                 },
-                 "auto",
-                 {}},
-                {"vr.desktop_mirror",
-                 "Show on desktop",
-                 "Copy the left eye to the NightcapBrothers window. Off saves a "
-                 "little GPU time.",
-                 SettingKind::kToggle,
-                 {},
-                 "true",
-                 {}},
-            }},
-           {"Hands",
-            {
-                {"vr.hand_pose_source",
-                 "Hand direction",
-                 "Pointer follows where the controller points. Grip follows "
-                 "how you hold it.",
-                 SettingKind::kChoice,
-                 {
-                     {"aim", "Pointer"},
-                     {"grip", "Grip"},
-                 },
-                 "aim",
-                 {}},
-                {"vr.hand_pitch_offset",
-                 "Hand tilt",
-                 "Degrees added to Roblox's own hand tilt. Negative tilts "
-                 "the hands down.",
-                 SettingKind::kNumber,
-                 {},
-                 "-20",
-                 {},
-                 -runtime::kMaximumVrHandPitchOffset,
-                 runtime::kMaximumVrHandPitchOffset,
-                 1},
-                {"vr.world_scale",
-                 "World scale",
-                 "Scales how far your head and hands move. Above 1 makes the "
-                 "world feel smaller.",
-                 SettingKind::kNumber,
-                 {},
-                 "1",
-                 {},
-                 runtime::kMinimumVrWorldScale,
-                 runtime::kMaximumVrWorldScale,
-                 0.05},
-            }},
-           {"In game",
-            {
-                {"vr.spatial_toolbar",
-                 "Floating toolbar",
-                 "Use the Quest app's toolbar, which you can drag. Off keeps "
-                 "the older bottom bar.",
-                 SettingKind::kToggle,
-                 {},
-                 "true",
-                 {}},
-                {"vr.keyboard",
-                 "Keyboard",
-                 "Show a keyboard in the headset when a text box is "
-                 "selected.",
-                 SettingKind::kToggle,
-                 {},
-                 "true",
-                 {}},
-            }},
-       }},
       {"appearance",
        "Appearance",
        "nightcap-look-symbolic",
@@ -1184,67 +1045,6 @@ const std::vector<SettingsPage>& SettingsPages() {
                  {},
                  "",
                  {}},
-            }},
-       }},
-      {"performance",
-       "Performance",
-       "nightcap-gauge-symbolic",
-       "System",
-       {
-           {"Processor",
-            {
-                {"performance.multithreaded_rendering",
-                 "Multithreaded rendering",
-                 "Size Roblox's render queues from every CPU core.",
-                 SettingKind::kToggle,
-                 {},
-                 "false",
-                 {}},
-                {"performance.physics_worker_mode",
-                 "Physics workers",
-                 "Throughput gives Roblox every core. Latency keeps Roblox's "
-                 "own pool sizes.",
-                 SettingKind::kChoice,
-                 {
-                     {"throughput", "Throughput"},
-                     {"latency", "Latency"},
-                     {"auto", "Automatic"},
-                 },
-                 "throughput",
-                 {}},
-                {"performance.gamemode",
-                 "GameMode",
-                 "Ask Feral GameMode to tune the system while you play.",
-                 SettingKind::kChoice,
-                 {
-                     {"auto", "Automatic"},
-                     {"on", "On"},
-                     {"off", "Off"},
-                 },
-                 "auto",
-                 {}},
-                {"performance.mangohud",
-                 "MangoHud",
-                 "Show the MangoHud overlay on Vulkan backends. MangoHud "
-                 "must be installed.",
-                 SettingKind::kToggle,
-                 {},
-                 "false",
-                 {}},
-            }},
-           {"Memory",
-            {
-                {"performance.memory_limit_mb",
-                 "Memory limit",
-                 "Hard cap in MiB for NightcapBrothers and Roblox.",
-                 SettingKind::kNumber,
-                 {},
-                 "0",
-                 {},
-                 0,
-                 1048576,
-                 256,
-                 "Off"},
             }},
        }},
       {"audio",

@@ -9,9 +9,8 @@ Experimental OpenXR VR is opt-in: launch with `--vr`, or set `vr.mode` in
   headset, ALVR included, and on the desktop otherwise. It never starts
   SteamVR, so start SteamVR and connect the headset first.
 
-To pick per launch instead, turn on **Play VR button** on the VR tab of the
-settings window (`vr.play_button`): the launcher then shows **Play VR** next
-to **Play**, which starts the game with `--vr`.
+NightcapBrothers has no VR page or Play VR button in its settings window, so
+set these keys in `config.yaml`.
 
 `--vr` and `--no-vr` override `vr.mode` for one launch. The older
 `vr.enabled: true`/`false` still works as `on`/`off`. Everything here only
@@ -27,8 +26,7 @@ In games, VR uses the same floating toolbar as the Quest app, and you can
 drag it. Roblox only turns that toolbar on for Quest, so Nightcap sets
 `FFlagLuaAppIECVREnabled8`, `FFlagEnableUIManagerPackgify8` and
 `FFlagSpatialUIEnableDrag` to `True` in VR. A value you set for one of them in
-`fflags.json` is used instead. To get the older bottom bar back, turn off
-**Floating toolbar** on the VR tab of the settings window, or set
+`fflags.json` is used instead. To get the older bottom bar back, set
 `vr.spatial_toolbar: false` in `config.yaml`.
 
 When a text box takes focus (chat, search), a keyboard opens in front of you,
@@ -61,8 +59,7 @@ The keyboard icon closes the keyboard and leaves the text box. Set
 
 ## Environment variables
 
-The VR page in Settings (`mocktail --settings`) sets the `vr.*` keys in
-`config.yaml` named below. A variable overrides its key for one launch.
+The `vr.*` keys in `config.yaml` are named below. A variable overrides its key for one launch.
 
 ## Runtime and display
 

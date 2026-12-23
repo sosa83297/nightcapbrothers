@@ -369,8 +369,8 @@ Start WiVRn or SteamVR/ALVR and connect your headset first:
 mocktail --vr
 ```
 
-The VR tab of the settings window can instead start every launch in VR, or add
-a **Play VR** button next to **Play**. `vr.mode: auto` starts in VR only when
+NightcapBrothers has no VR page in its settings window. To start every launch in
+VR, set `vr.mode: on` in `config.yaml`. `vr.mode: auto` starts in VR only when
 SteamVR is running with a headset connected.
 
 The OpenXR runtime is detected automatically. To pick one manually:
