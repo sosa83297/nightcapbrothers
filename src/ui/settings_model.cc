@@ -1,5 +1,7 @@
 #include "ui/settings_model.h"
 
+#include "ui/fflag_presets.h"
+
 #define JSON_NOEXCEPTION 1
 #include <algorithm>
 #include <charconv>
@@ -528,6 +530,32 @@ const std::vector<SettingsPage>& SettingsPages() {
        "nightcap-game-symbolic",
        "Display & input",
        {
+           {"Picture",
+            {
+                {"resolution",
+                 "Resolution",
+                 "Window size. Fullscreen always uses the screen's size.",
+                 SettingKind::kResolution,
+                 {
+                     {"800x600", "800 x 600"},
+                     {"1024x576", "1024 x 576"},
+                     {"1280x720", "1280 x 720"},
+                     {"1366x768", "1366 x 768"},
+                 },
+                 "1280x720",
+                 {}},
+                {"texture_quality",
+                 "Texture quality",
+                 "Lower uses less video memory and looks blurrier.",
+                 SettingKind::kTextureQuality,
+                 {
+                     {"", "Normal"},
+                     {"1", "Low"},
+                     {"2", "Very low"},
+                 },
+                 "",
+                 {}},
+            }},
            {"Window",
             {
                 {"window.width", "Width",
@@ -1713,6 +1741,31 @@ bool SettingsDocument::Set(std::string_view key, std::string_view value,
   return Save(Edit(key, value, true), error);
 }
 
+std::string SettingsDocument::Resolution() const {
+  const std::string width = Value("window.width");
+  const std::string height = Value("window.height");
+  return (width.empty() ? "1280" : width) + "x" +
+         (height.empty() ? "720" : height);
+}
+
+bool SettingsDocument::SetResolution(std::string_view value,
+                                     std::string* error) {
+  const std::size_t cross = value.find('x');
+  if (cross == std::string_view::npos) {
+    *error = "A resolution looks like 1280x720.";
+    return false;
+  }
+  runtime::RuntimeConfigEdit width =
+      Edit("window.width", value.substr(0, cross), true);
+  if (!width) {
+    *error = std::move(width.error);
+    return false;
+  }
+  return Save(runtime::SetRuntimeConfigString(width.text, "window.height",
+                                              value.substr(cross + 1)),
+              error);
+}
+
 bool SettingsDocument::SetText(std::string_view key, std::string_view value,
                                std::string* error) {
   return Save(Edit(key, value, false), error);
@@ -1804,6 +1857,8 @@ bool SettingsDocument::IsChanged(const Setting& setting) const {
     case SettingKind::kToggle:
       return (value == "true") != (fallback == "true");
     case SettingKind::kChoice:
+    case SettingKind::kResolution:
+    case SettingKind::kTextureQuality:
     case SettingKind::kDevice:
       return ChoiceIndex(setting, value) != ChoiceIndex(setting, fallback);
     case SettingKind::kFrameRate: {
@@ -2007,6 +2062,40 @@ bool FFlagsDocument::Save(std::string_view text, std::string* error) {
   }
   disk_ = std::string(text);
   return true;
+}
+
+namespace {
+constexpr std::string_view kTextureFlag = "FIntDebugTextureManagerSkipMips";
+}  // namespace
+
+std::string TextureQuality(std::string_view fflags_text) {
+  std::vector<PresetFlag> flags;
+  std::string error;
+  if (!ParseFFlags(fflags_text, &flags, &error)) return {};
+  for (const PresetFlag& flag : flags) {
+    if (flag.name != kTextureFlag) continue;
+    std::string level = flag.value;
+    level.erase(std::remove(level.begin(), level.end(), '"'), level.end());
+    return level == "0" ? std::string() : level;
+  }
+  return {};
+}
+
+bool SetTextureQuality(FFlagsDocument* fflags, std::string_view level,
+                       std::string* error) {
+  Preset preset;
+  if (!ParseFFlags(fflags->Text(), &preset.flags, error)) return false;
+  preset.flags.erase(
+      std::remove_if(preset.flags.begin(), preset.flags.end(),
+                     [](const PresetFlag& flag) {
+                       return flag.name == kTextureFlag;
+                     }),
+      preset.flags.end());
+  if (!level.empty()) {
+    preset.flags.push_back(
+        {std::string(kTextureFlag), std::string(level), true});
+  }
+  return fflags->Save(FFlagsText(preset), error);
 }
 
 }  // namespace ui

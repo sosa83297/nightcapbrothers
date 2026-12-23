@@ -585,9 +585,22 @@ void RefreshRow(Row* row, bool keep_edit) {
                                   mocktail::ui::ToggleState(setting, value));
       }
       break;
-    case SettingKind::kChoice: {
-      const std::size_t index = ChoiceIndex(setting, value);
-      std::string unlisted = index == kNoChoice ? value : std::string();
+    case SettingKind::kChoice:
+    case SettingKind::kResolution:
+    case SettingKind::kTextureQuality: {
+      // These two are not single keys of config.yaml.
+      std::string shown = value;
+      if (setting.kind == SettingKind::kResolution) {
+        shown = row->window->document.Resolution();
+      } else if (setting.kind == SettingKind::kTextureQuality) {
+        FFlagsDocument fflags(row->window->fflags.file());
+        std::string ignored;
+        if (fflags.Load(&ignored)) {
+          shown = mocktail::ui::TextureQuality(fflags.Text());
+        }
+      }
+      const std::size_t index = ChoiceIndex(setting, shown);
+      std::string unlisted = index == kNoChoice ? shown : std::string();
       std::string default_label =
           row->window->document.DefaultChoiceLabel(setting);
       if (!row->choices_set || unlisted != row->unlisted ||
@@ -1216,6 +1229,42 @@ void OnChoiceChanged(GObject* object, GParamSpec*, gpointer user_data) {
     return;
   }
   Apply(row, Text(row->setting->choices[selected].value));
+}
+
+void OnResolutionChanged(GObject* object, GParamSpec*, gpointer user_data) {
+  Row* row = static_cast<Row*>(user_data);
+  SettingsWindow* window = row->window;
+  const guint selected = adw_combo_row_get_selected(ADW_COMBO_ROW(object));
+  if (window->refreshing || selected >= row->setting->choices.size()) return;
+  SettingsDocument& document = EditDocument(window);
+  std::string error;
+  const std::size_t before = document.saved_changes();
+  const bool saved = document.SetResolution(
+      Text(row->setting->choices[selected].value), &error);
+  ShowSaved(row, before, saved, error);
+}
+
+void OnTextureQualityChanged(GObject* object, GParamSpec*, gpointer user_data) {
+  Row* row = static_cast<Row*>(user_data);
+  SettingsWindow* window = row->window;
+  const guint selected = adw_combo_row_get_selected(ADW_COMBO_ROW(object));
+  if (window->refreshing || selected >= row->setting->choices.size()) return;
+  FFlagsDocument fflags(window->fflags.file());
+  std::string error;
+  const std::string level = Text(row->setting->choices[selected].value);
+  if (!fflags.Load(&error)) {
+    ShowError(window, error);
+    return;
+  }
+  if (mocktail::ui::TextureQuality(fflags.Text()) == level) return;
+  if (!mocktail::ui::SetTextureQuality(&fflags, level, &error)) {
+    ShowError(window, error);
+    return;
+  }
+  // Undo cannot take back a save of fflags.json.
+  window->document.ForgetUndo();
+  gtk_widget_set_visible(window->undo, FALSE);
+  OnChangeSaved(window, false);
 }
 
 void OnDeviceChanged(GObject* object, GParamSpec*, gpointer user_data) {
@@ -2269,6 +2318,16 @@ void AddRow(SettingsWindow* window, GtkWidget* container,
       g_signal_connect(row.widget, "notify::selected",
                        G_CALLBACK(OnChoiceChanged), &row);
       break;
+    case SettingKind::kResolution:
+      row.widget = adw_combo_row_new();
+      g_signal_connect(row.widget, "notify::selected",
+                       G_CALLBACK(OnResolutionChanged), &row);
+      break;
+    case SettingKind::kTextureQuality:
+      row.widget = adw_combo_row_new();
+      g_signal_connect(row.widget, "notify::selected",
+                       G_CALLBACK(OnTextureQualityChanged), &row);
+      break;
     case SettingKind::kDevice:
       row.widget = adw_combo_row_new();
       g_signal_connect(row.widget, "notify::selected",
@@ -2501,7 +2560,9 @@ void AddRow(SettingsWindow* window, GtkWidget* container,
       setting.kind != SettingKind::kFont &&
       setting.kind != SettingKind::kCursor &&
       setting.kind != SettingKind::kSound &&
-      setting.kind != SettingKind::kLinkHandler) {
+      setting.kind != SettingKind::kLinkHandler &&
+      setting.kind != SettingKind::kResolution &&
+      setting.kind != SettingKind::kTextureQuality) {
     row.reset = NewResetButton(&row);
     adw_action_row_add_suffix(ADW_ACTION_ROW(row.widget), row.reset);
     // Before the row's own control, so the control stays at the edge.

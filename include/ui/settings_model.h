@@ -22,6 +22,10 @@ namespace ui {
 
 enum class SettingKind {
   kChoice,
+  // A drop-down that sets window.width and window.height together.
+  kResolution,
+  // A drop-down that sets the texture detail flag in fflags.json.
+  kTextureQuality,
   kToggle,
   kFrameRate,
   kNumber,
@@ -182,6 +186,12 @@ class SettingsDocument {
   // must show its rows again.
   bool Set(std::string_view key, std::string_view value, std::string* error);
 
+  // The window size as "WIDTHxHEIGHT", with the defaults filled in.
+  std::string Resolution() const;
+
+  // Sets both window sizes from "WIDTHxHEIGHT" in one save.
+  bool SetResolution(std::string_view value, std::string* error);
+
   // Like Set, but an empty `value` is saved as an empty text.
   bool SetText(std::string_view key, std::string_view value,
                std::string* error);
@@ -287,6 +297,13 @@ class FFlagsDocument {
   // The file's text as last read or saved. Empty when there is no file.
   std::string disk_;
 };
+
+// The texture level in fflags.json text: empty for Roblox's own detail.
+std::string TextureQuality(std::string_view fflags_text);
+
+// Saves `level` (empty, "1" or "2") in `fflags`, keeping the other flags.
+bool SetTextureQuality(FFlagsDocument* fflags, std::string_view level,
+                       std::string* error);
 
 }  // namespace ui
 }  // namespace mocktail
