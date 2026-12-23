@@ -664,6 +664,11 @@ void RefreshRow(Row* row, bool keep_edit) {
     case SettingKind::kSound:
       if (!row->sound_shown) RefreshSoundRow(row);
       break;
+    case SettingKind::kPotato:
+      adw_switch_row_set_active(
+          ADW_SWITCH_ROW(row->widget),
+          mocktail::ui::PotatoModeOn(row->window->fflags.file()));
+      break;
     case SettingKind::kLinkHandler:
       adw_switch_row_set_active(ADW_SWITCH_ROW(row->widget),
                                 nightcap::ui::OpensRobloxLinks());
@@ -1150,6 +1155,29 @@ void OnLinkHandlerChanged(GObject* object, GParamSpec*, gpointer user_data) {
   row->window->refreshing = true;
   adw_switch_row_set_active(ADW_SWITCH_ROW(object), opens);
   row->window->refreshing = false;
+}
+
+void OnPotatoChanged(GObject* object, GParamSpec*, gpointer user_data) {
+  Row* row = static_cast<Row*>(user_data);
+  SettingsWindow* window = row->window;
+  const bool wanted = adw_switch_row_get_active(ADW_SWITCH_ROW(object));
+  if (window->refreshing ||
+      wanted == mocktail::ui::PotatoModeOn(window->fflags.file())) {
+    return;
+  }
+  SettingsDocument& document = EditDocument(window);
+  FFlagsDocument fflags(window->fflags.file());
+  std::string error;
+  if (fflags.Load(&error) &&
+      mocktail::ui::SetPotatoMode(wanted, &document, &fflags, &error)) {
+    OnChangeSaved(window, false);
+  } else {
+    ShowError(window, error);
+  }
+  // Undo would take back only half of this change.
+  document.ForgetUndo();
+  gtk_widget_set_visible(window->undo, FALSE);
+  RefreshRows(window);
 }
 
 void OnLinksQuestionResponse(AdwAlertDialog*, const char* response,
@@ -2308,6 +2336,11 @@ void AddRow(SettingsWindow* window, GtkWidget* container,
       g_signal_connect(row.widget, "notify::active",
                        G_CALLBACK(OnToggleChanged), &row);
       break;
+    case SettingKind::kPotato:
+      row.widget = adw_switch_row_new();
+      g_signal_connect(row.widget, "notify::active",
+                       G_CALLBACK(OnPotatoChanged), &row);
+      break;
     case SettingKind::kLinkHandler:
       row.widget = adw_switch_row_new();
       g_signal_connect(row.widget, "notify::active",
@@ -2563,7 +2596,8 @@ void AddRow(SettingsWindow* window, GtkWidget* container,
       setting.kind != SettingKind::kSound &&
       setting.kind != SettingKind::kLinkHandler &&
       setting.kind != SettingKind::kResolution &&
-      setting.kind != SettingKind::kTextureQuality) {
+      setting.kind != SettingKind::kTextureQuality &&
+      setting.kind != SettingKind::kPotato) {
     row.reset = NewResetButton(&row);
     adw_action_row_add_suffix(ADW_ACTION_ROW(row.widget), row.reset);
     // Before the row's own control, so the control stays at the edge.

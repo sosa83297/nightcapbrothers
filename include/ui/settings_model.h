@@ -27,6 +27,8 @@ enum class SettingKind {
   kResolution,
   // A drop-down that sets the texture detail flag in fflags.json.
   kTextureQuality,
+  // On while the lightest graphics settings are in use. See SetPotatoMode.
+  kPotato,
   kToggle,
   kFrameRate,
   kNumber,
@@ -305,6 +307,16 @@ std::string TextureQuality(std::string_view fflags_text);
 // Saves `level` (empty, "1" or "2") in `fflags`, keeping the other flags.
 bool SetTextureQuality(FFlagsDocument* fflags, std::string_view level,
                        std::string* error);
+
+// Holds what potato mode replaced. Potato mode is on while it exists.
+std::filesystem::path PotatoBackupFile(const std::filesystem::path& fflags);
+bool PotatoModeOn(const std::filesystem::path& fflags);
+
+// On: keeps a copy of fflags.json and the window size, then sets the lowest
+// graphics Roblox's own Fast Flag allowlist permits and a small window.
+// Off: puts both back as they were.
+bool SetPotatoMode(bool on, SettingsDocument* document, FFlagsDocument* fflags,
+                   std::string* error);
 
 }  // namespace ui
 }  // namespace mocktail

@@ -533,6 +533,15 @@ const std::vector<SettingsPage>& SettingsPages() {
        {
            {"Picture",
             {
+                {"potato_mode",
+                 "Potato mode (modo batata)",
+                 "Lightest, ugliest graphics. Click again to go back. Changes "
+                 "after the game restarts. Some particles and all animations "
+                 "stay: Roblox does not let them be turned off.",
+                 SettingKind::kPotato,
+                 {},
+                 "false",
+                 {}},
                 {"resolution",
                  "Resolution",
                  "Window size. Fullscreen always uses the screen's size.",
@@ -1896,6 +1905,7 @@ bool SettingsDocument::IsChanged(const Setting& setting) const {
     case SettingKind::kCursor:
     case SettingKind::kSound:
     case SettingKind::kLinkHandler:
+    case SettingKind::kPotato:
       return false;
   }
   return false;
@@ -2104,6 +2114,111 @@ bool SetTextureQuality(FFlagsDocument* fflags, std::string_view level,
         {std::string(kTextureFlag), std::string(level), true});
   }
   return fflags->Save(FFlagsText(preset), error);
+}
+
+namespace {
+
+// Only names on Roblox's Fast Flag allowlist. It has none for particles or
+// animations; the lowest quality level is what thins effects out.
+const std::vector<PresetFlag>& PotatoFlags() {
+  static const std::vector<PresetFlag> flags = {
+      {"DFIntDebugFRMQualityLevelOverride", "1", true},
+      {"FIntDebugForceMSAASamples", "0", true},
+      {"FIntFRMMaxGrassDistance", "0", true},
+      {"FIntFRMMinGrassDistance", "0", true},
+      {"FIntGrassMovementReducedMotionFactor", "0", true},
+      {"DFFlagDebugPauseVoxelizer", "true", true},
+      {"FFlagDebugSkyGray", "true", true},
+      {"DFIntCSGLevelOfDetailSwitchingDistance", "0", true},
+      {"DFIntCSGLevelOfDetailSwitchingDistanceL12", "0", true},
+      {"DFIntCSGLevelOfDetailSwitchingDistanceL23", "0", true},
+      {"DFIntCSGLevelOfDetailSwitchingDistanceL34", "0", true},
+      {"DFFlagTextureQualityOverrideEnabled", "true", true},
+      {"DFIntTextureQualityOverride", "0", true},
+  };
+  return flags;
+}
+
+constexpr std::string_view kPotatoResolution = "800x600";
+
+}  // namespace
+
+std::filesystem::path PotatoBackupFile(const std::filesystem::path& fflags) {
+  return fflags.parent_path() / "potato-backup.json";
+}
+
+bool PotatoModeOn(const std::filesystem::path& fflags) {
+  std::error_code ignored;
+  return std::filesystem::exists(PotatoBackupFile(fflags), ignored);
+}
+
+bool SetPotatoMode(bool on, SettingsDocument* document, FFlagsDocument* fflags,
+                   std::string* error) {
+  const std::filesystem::path backup = PotatoBackupFile(fflags->file());
+  if (PotatoModeOn(fflags->file()) == on) return true;
+  if (!on) {
+    const runtime::RuntimeConfigText read =
+        runtime::ReadOptionalTextFile(backup);
+    if (!read) {
+      *error = read.error;
+      return false;
+    }
+    const nlohmann::json saved =
+        nlohmann::json::parse(read.text, nullptr, false);
+    if (!saved.is_object() || !saved.contains("fflags") ||
+        !saved["fflags"].is_string() || !saved.contains("resolution") ||
+        !saved["resolution"].is_string()) {
+      *error = "The copy of your old settings is damaged: " + backup.string();
+      return false;
+    }
+    if (!fflags->Save(saved["fflags"].get<std::string>(), error) ||
+        !document->SetResolution(saved["resolution"].get<std::string>(),
+                                 error)) {
+      return false;
+    }
+    std::error_code failed;
+    std::filesystem::remove(backup, failed);
+    if (failed) {
+      *error = "Cannot remove " + backup.string() + ": " + failed.message();
+      return false;
+    }
+    return true;
+  }
+  Preset preset;
+  if (!ParseFFlags(fflags->Text(), &preset.flags, error)) return false;
+  for (const PresetFlag& flag : PotatoFlags()) {
+    preset.flags.erase(
+        std::remove_if(preset.flags.begin(), preset.flags.end(),
+                       [&](const PresetFlag& old) {
+                         return old.name == flag.name;
+                       }),
+        preset.flags.end());
+    preset.flags.push_back(flag);
+  }
+  // The copy comes first, so nothing is replaced without one.
+  const std::string before = fflags->Text();
+  const nlohmann::json saved = {{"fflags", before},
+                                {"resolution", document->Resolution()}};
+  const runtime::RuntimeConfigSaveResult copied = runtime::SaveCheckedTextFile(
+      backup, "", saved.dump(2) + "\n",
+      [](const std::filesystem::path&) { return std::string(); });
+  if (!copied) {
+    *error = copied.error;
+    return false;
+  }
+  std::error_code ignored;
+  if (!fflags->Save(FFlagsText(preset), error)) {
+    std::filesystem::remove(backup, ignored);
+    return false;
+  }
+  if (!document->SetResolution(kPotatoResolution, error)) {
+    std::string undo_error;
+    if (fflags->Save(before, &undo_error)) {
+      std::filesystem::remove(backup, ignored);
+    }
+    return false;
+  }
+  return true;
 }
 
 }  // namespace ui

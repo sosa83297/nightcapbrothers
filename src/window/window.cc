@@ -1,3 +1,4 @@
+// Modified by NightcapBrothers.
 #include "window/window.h"
 
 #include <SDL3/SDL.h>
@@ -1171,6 +1172,9 @@ bool Init(int width, int height, const char* title) {
       } else {
         g_state.persisted_window.width = width;
         g_state.persisted_window.height = height;
+        // A maximized or fullscreen window would hide the size just picked.
+        g_state.persisted_window.maximized = false;
+        g_state.persisted_window.fullscreen = false;
         std::fprintf(stderr,
                      "  [window-state] configured logical=%dx%d replaces "
                      "saved=%dx%d fullscreen=%d maximized=%d position=%s\n",

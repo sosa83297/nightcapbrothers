@@ -1411,9 +1411,17 @@ int main(int argc, char* argv[]) {
     return EXIT_FAILURE;
   }
   if (command_line.options.mode == mocktail::runtime::CommandMode::kRun) {
+    // Potato mode remembers its own window, so the usual one, maximized or
+    // not, is back once it is off. See ui::SetPotatoMode.
+    std::error_code potato_error;
+    const char* window_state_name =
+        std::filesystem::exists(paths.config_root() / "potato-backup.json",
+                                potato_error)
+            ? "window-state-potato.json"
+            : "window-state.json";
     const mocktail::Status window_state_status =
         mocktail::window::ConfigureWindowStatePersistence(paths.state_root() /
-                                                          "window-state.json");
+                                                          window_state_name);
     if (!window_state_status.ok()) {
       std::cerr << "[FATAL] Cannot configure window state persistence: "
                 << window_state_status.message() << '\n';
