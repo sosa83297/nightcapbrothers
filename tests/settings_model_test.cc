@@ -3,6 +3,7 @@
 
 #include "ui/launcher_model.h"
 #include "ui/link_handler.h"
+#include "ui/problem_report.h"
 
 #include <gtest/gtest.h>
 #include <stdlib.h>
@@ -1849,6 +1850,37 @@ TEST_F(GraphicsModeTest, ResetAllKeepsSignInLanguageAndColors) {
       << error;
   EXPECT_NE(copy, second);
   EXPECT_TRUE(std::filesystem::exists(copy / "potato-backup.json"));
+}
+
+TEST_F(GraphicsModeTest, ProblemReportHoldsNoPrivateData) {
+  std::string error;
+  ASSERT_TRUE(document_->Set("network.proxy", "10.1.2.3:8080", &error));
+  ASSERT_TRUE(document_->Set("network.proxy_username", "proxyname", &error));
+  ASSERT_TRUE(Pick(kPotatoGraphics));
+  nightcap::ui::SystemFacts facts;
+  facts.system = "Linux Mint 27";
+  facts.home = "/home/ana";
+  facts.user = "ana";
+  facts.host = "ana-pc";
+  const std::string log =
+      "[I/Roblox] Checking GPU Mesa Intel(R) UHD Graphics 600 (GLK 2) against\n"
+      "[I/Roblox] user SecretPlayer id 372650821 joined\n"
+      "[FATAL] cannot open /home/ana/x of ana on ana-pc, banana 372650821 "
+      "a@b.com https://roblox.com/?t=1 "
+      "abcdefabcdefabcdefabcdefabcdefabcdef\n"
+      "[FATAL] bad ticket=XYZ\n";
+  const std::string report = nightcap::ui::ProblemReport(
+      *document_, flags_, "0.7.2", "2.700", log, facts);
+  for (const char* wanted :
+       {"0.7.2", "2.700", "Linux Mint 27", "Mesa Intel(R) UHD Graphics 600",
+        "Potato", "800 x 600", "cannot open ~/x of [...] on [...]", "banana"}) {
+    EXPECT_NE(report.find(wanted), std::string::npos) << wanted << report;
+  }
+  for (const char* secret :
+       {"/home/ana", "ana-pc", "SecretPlayer", "372650821", "a@b.com",
+        "roblox.com", "abcdefabcdef", "XYZ", "10.1.2.3", "proxyname"}) {
+    EXPECT_EQ(report.find(secret), std::string::npos) << secret << report;
+  }
 }
 
 }  // namespace

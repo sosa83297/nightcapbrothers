@@ -19,6 +19,8 @@ What changed here:
 - The launcher opens first, in purple and green. You can pick both colours.
 - English and Brazilian Portuguese, in Settings > Appearance > Language.
 - A **Back to default** button that keeps your sign-in, language and colors.
+- A **Report a problem** button. It shows the text first and leaves out your
+  sign-in and account data.
 - Three graphics modes: **Potato** (fastest), **Balanced** and **Pretty**
   (slowest). **My settings** puts yours back. Roblox does not let animations and
   some particles be turned off.

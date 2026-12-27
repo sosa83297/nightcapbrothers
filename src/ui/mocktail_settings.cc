@@ -47,6 +47,7 @@
 #include "nightcap/ui/icon_resource_data.h"
 #include "ui/cursor_slots.h"
 #include "ui/link_handler.h"
+#include "ui/problem_report.h"
 #include "ui/settings_model.h"
 #include "ui/theme_colors.h"
 
@@ -3022,8 +3023,6 @@ void OnLinkActivated(AdwActionRow* row, gpointer user_data) {
     url += window->nightcap_latest.empty()
                ? "/releases"
                : "/releases/tag/v" + window->nightcap_latest;
-  } else if (g_strcmp0(link, "issues") == 0) {
-    url += "/issues";
   }
   GtkUriLauncher* launcher = gtk_uri_launcher_new(url.c_str());
   gtk_uri_launcher_launch(launcher, GTK_WINDOW(window->widget), nullptr,
@@ -3041,7 +3040,6 @@ GtkWidget* BuildLinksGroup(SettingsWindow* window) {
   } links[] = {
       {"notes", "What's new", "The newest release's notes on GitHub"},
       {"source", "Source code", "github.com/CoderDayton/nightcap"},
-      {"issues", "Report a bug", "Attach the log copied below"},
   };
   for (const auto& link : links) {
     GtkWidget* row = adw_action_row_new();
@@ -3058,9 +3056,90 @@ GtkWidget* BuildLinksGroup(SettingsWindow* window) {
   return group;
 }
 
+void OnReportResponse(AdwAlertDialog* dialog, const char* response,
+                      gpointer user_data) {
+  if (g_strcmp0(response, "copy") != 0) return;
+  auto* window = static_cast<SettingsWindow*>(user_data);
+  auto* buffer = static_cast<GtkTextBuffer*>(
+      g_object_get_data(G_OBJECT(dialog), "report"));
+  GtkTextIter start;
+  GtkTextIter end;
+  gtk_text_buffer_get_bounds(buffer, &start, &end);
+  char* text = gtk_text_buffer_get_text(buffer, &start, &end, FALSE);
+  gdk_clipboard_set_text(gtk_widget_get_clipboard(window->widget), text);
+  g_free(text);
+  Toast(window, "Copied. Paste it on GitHub before closing this window.");
+  GtkUriLauncher* launcher = gtk_uri_launcher_new(nightcap::ui::kNewIssueUrl);
+  gtk_uri_launcher_launch(launcher, GTK_WINDOW(window->widget), nullptr,
+                          nullptr, nullptr);
+  g_object_unref(launcher);
+}
+
+// Nothing is sent from here: the user reads the text, may change it, and
+// pastes it on GitHub.
+void OnReportClicked(GtkButton*, gpointer user_data) {
+  auto* window = static_cast<SettingsWindow*>(user_data);
+  std::string log;
+  std::string ignored;
+  // Without a log the report still tells about the computer.
+  if (!mocktail::runtime::ReadLatestSessionLog(window->logs_root, &log,
+                                               &ignored)) {
+    log.clear();
+  }
+  const std::string report = nightcap::ui::ProblemReport(
+      EditDocument(window), window->fflags.file(), BuildVersionText(),
+      window->roblox_version, log, nightcap::ui::ReadSystemFacts());
+
+  GtkWidget* view = gtk_text_view_new();
+  gtk_text_view_set_wrap_mode(GTK_TEXT_VIEW(view), GTK_WRAP_WORD_CHAR);
+  gtk_text_view_set_left_margin(GTK_TEXT_VIEW(view), 10);
+  gtk_text_view_set_right_margin(GTK_TEXT_VIEW(view), 10);
+  gtk_text_view_set_top_margin(GTK_TEXT_VIEW(view), 10);
+  gtk_text_view_set_bottom_margin(GTK_TEXT_VIEW(view), 10);
+  SetAccessibleLabel(view, "Report");
+  GtkTextBuffer* buffer = gtk_text_view_get_buffer(GTK_TEXT_VIEW(view));
+  char* valid = g_utf8_make_valid(report.data(),
+                                  static_cast<gssize>(report.size()));
+  gtk_text_buffer_set_text(buffer, valid, -1);
+  g_free(valid);
+  GtkWidget* scroller = gtk_scrolled_window_new();
+  gtk_widget_add_css_class(scroller, "card");
+  gtk_scrolled_window_set_min_content_height(GTK_SCROLLED_WINDOW(scroller),
+                                             260);
+  gtk_scrolled_window_set_child(GTK_SCROLLED_WINDOW(scroller), view);
+
+  AdwDialog* dialog = adw_alert_dialog_new(
+      "Report a problem",
+      "Anyone can read what you post on GitHub, and you need an account there. "
+      "Read this first; you can erase or change anything. Nothing is sent by "
+      "itself.");
+  adw_alert_dialog_set_extra_child(ADW_ALERT_DIALOG(dialog), scroller);
+  g_object_set_data_full(G_OBJECT(dialog), "report", g_object_ref(buffer),
+                         g_object_unref);
+  adw_alert_dialog_add_responses(ADW_ALERT_DIALOG(dialog), "cancel", "Cancel",
+                                 "copy", "Copy and open GitHub", nullptr);
+  adw_alert_dialog_set_response_appearance(ADW_ALERT_DIALOG(dialog), "copy",
+                                           ADW_RESPONSE_SUGGESTED);
+  adw_alert_dialog_set_close_response(ADW_ALERT_DIALOG(dialog), "cancel");
+  g_signal_connect(dialog, "response", G_CALLBACK(OnReportResponse), window);
+  adw_dialog_present(dialog, window->widget);
+}
+
 GtkWidget* BuildAboutGroup(SettingsWindow* window) {
   GtkWidget* group = adw_preferences_group_new();
   adw_preferences_group_set_title(ADW_PREFERENCES_GROUP(group), "Support");
+  GtkWidget* report_row = adw_action_row_new();
+  adw_preferences_row_set_title(ADW_PREFERENCES_ROW(report_row),
+                                "Report a problem");
+  adw_action_row_set_subtitle(
+      ADW_ACTION_ROW(report_row),
+      "Shows what will be shared before you copy it. No sign-in or account "
+      "data.");
+  GtkWidget* report = gtk_button_new_with_label("Report");
+  gtk_widget_set_valign(report, GTK_ALIGN_CENTER);
+  g_signal_connect(report, "clicked", G_CALLBACK(OnReportClicked), window);
+  adw_action_row_add_suffix(ADW_ACTION_ROW(report_row), report);
+  adw_preferences_group_add(ADW_PREFERENCES_GROUP(group), report_row);
   GtkWidget* row = adw_action_row_new();
   adw_preferences_row_set_title(ADW_PREFERENCES_ROW(row), "Version");
   adw_action_row_set_subtitle(ADW_ACTION_ROW(row), BuildVersionText().c_str());
@@ -3077,10 +3156,11 @@ GtkWidget* BuildAboutGroup(SettingsWindow* window) {
   GtkWidget* log_row = adw_action_row_new();
   adw_preferences_row_set_title(ADW_PREFERENCES_ROW(log_row), "Log");
   adw_action_row_set_subtitle(ADW_ACTION_ROW(log_row),
-                              "The log from the last time NightcapBrothers ran");
+                              "The log from the last time NightcapBrothers ran. "
+                              "Do not post it in public: it can name your "
+                              "account.");
   GtkWidget* copy_log = gtk_button_new_with_label("Copy Log");
   gtk_widget_set_valign(copy_log, GTK_ALIGN_CENTER);
-  gtk_widget_set_tooltip_text(copy_log, "Copy for a bug report");
   g_signal_connect(copy_log, "clicked", G_CALLBACK(OnCopyLog), window);
   adw_action_row_add_suffix(ADW_ACTION_ROW(log_row), copy_log);
   adw_preferences_group_add(ADW_PREFERENCES_GROUP(group), log_row);

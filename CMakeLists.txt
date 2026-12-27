@@ -431,15 +431,22 @@ target_link_libraries(mocktail_runtime PRIVATE
   ${CMAKE_DL_LIBS}
 )
 
+# Shared by the crash dialog and the problem report.
+add_library(mocktail_failure_reason STATIC src/runtime/failure_reason.cc)
+target_include_directories(mocktail_failure_reason PUBLIC include)
+mocktail_apply_compile_options(mocktail_failure_reason)
+
 # Keep GTK out of the process that loads Android libraries.
 add_library(mocktail_failure_dialog_runtime STATIC
   src/runtime/failure_dialog.cc
-  src/runtime/failure_reason.cc
   src/runtime/helper_program.cc
   src/runtime/settings_launcher.cc
 )
 add_library(Mocktail::FailureDialog ALIAS mocktail_failure_dialog_runtime)
 target_include_directories(mocktail_failure_dialog_runtime PUBLIC include)
+target_link_libraries(mocktail_failure_dialog_runtime PUBLIC
+  mocktail_failure_reason
+)
 target_compile_definitions(mocktail_failure_dialog_runtime PRIVATE
   "MOCKTAIL_INSTALL_LIBDIR=\"${CMAKE_INSTALL_LIBDIR}\""
 )
@@ -529,6 +536,7 @@ add_library(mocktail_settings_model STATIC
   src/ui/link_handler.cc
   src/ui/portuguese.cc
   src/ui/plugins_page_model.cc
+  src/ui/problem_report.cc
   "${CMAKE_BINARY_DIR}/generated/plugin_starter.cc"
   src/ui/settings_model.cc
   src/ui/slot_files.cc
@@ -539,6 +547,7 @@ add_library(mocktail_settings_model STATIC
 add_library(Mocktail::SettingsModel ALIAS mocktail_settings_model)
 target_include_directories(mocktail_settings_model PUBLIC include)
 target_link_libraries(mocktail_settings_model PUBLIC
+  mocktail_failure_reason
   Mocktail::Runtime
   Mocktail::Update
   Nightcap::PluginCore
