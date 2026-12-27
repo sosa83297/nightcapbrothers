@@ -18,7 +18,9 @@ What changed here:
 
 - The launcher opens first, in purple and green. You can pick both colours.
 - English and Brazilian Portuguese, in Settings > Appearance > Language.
-- Potato mode: one switch for the lightest graphics, and back.
+- Three graphics modes: **Potato** (fastest), **Balanced** and **Pretty**
+  (slowest). **My settings** puts yours back. Roblox does not let animations and
+  some particles be turned off.
 - Resolution from 320x240, filling the whole screen, and texture quality.
 - A menu inside the game, on F8.
 - Processor, memory and frame time on screen.

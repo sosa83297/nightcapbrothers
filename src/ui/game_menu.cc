@@ -38,7 +38,7 @@ constexpr SDL_Scancode kMenuKey = SDL_SCANCODE_F8;
 constexpr std::string_view kRowKeys[] = {
     "overlay.fps",         "overlay.ping",
     "overlay.performance", "overlay.position",
-    "potato_mode",         "resolution",
+    "graphics_mode",       "resolution",
     "window.fill_screen",  "graphics.texture_detail",
     "graphics.backend",
 };
@@ -223,18 +223,17 @@ class GameMenu {
   }
 
   bool IsOn(const Setting& setting) const {
-    return setting.kind == SettingKind::kPotato
-               ? mocktail::ui::PotatoModeOn(fflags_file_)
-               : mocktail::ui::ToggleState(setting,
-                                           document_->Value(setting.key));
+    return mocktail::ui::ToggleState(setting, document_->Value(setting.key));
   }
 
   static bool IsSwitch(const Setting& setting) {
-    return setting.kind == SettingKind::kPotato ||
-           setting.kind == SettingKind::kToggle;
+    return setting.kind == SettingKind::kToggle;
   }
 
   std::string ValueOf(const Setting& setting) const {
+    if (setting.kind == SettingKind::kGraphicsMode) {
+      return mocktail::ui::GraphicsMode(fflags_file_);
+    }
     return setting.kind == SettingKind::kResolution
                ? document_->Resolution()
                : document_->Value(setting.key);
@@ -254,12 +253,7 @@ class GameMenu {
     const Setting& setting = *rows_[picked_];
     std::string error;
     bool saved = false;
-    if (setting.kind == SettingKind::kPotato) {
-      FFlagsDocument fflags(fflags_file_);
-      saved = fflags.Load(&error) &&
-              mocktail::ui::SetPotatoMode(!IsOn(setting), document_.get(),
-                                          &fflags, &error);
-    } else if (setting.kind == SettingKind::kToggle) {
+    if (setting.kind == SettingKind::kToggle) {
       saved = document_->Set(setting.key, IsOn(setting) ? "false" : "true",
                              &error);
     } else {
@@ -271,9 +265,16 @@ class GameMenu {
                            : (static_cast<int>(now) + step + count) % count;
       const std::string_view value =
           setting.choices[static_cast<std::size_t>(next)].value;
-      saved = setting.kind == SettingKind::kResolution
-                  ? document_->SetResolution(value, &error)
-                  : document_->Set(setting.key, value, &error);
+      if (setting.kind == SettingKind::kGraphicsMode) {
+        FFlagsDocument fflags(fflags_file_);
+        saved = fflags.Load(&error) &&
+                mocktail::ui::SetGraphicsMode(value, document_.get(), &fflags,
+                                              &error);
+      } else if (setting.kind == SettingKind::kResolution) {
+        saved = document_->SetResolution(value, &error);
+      } else {
+        saved = document_->Set(setting.key, value, &error);
+      }
     }
     if (!saved) {
       Fail(error);

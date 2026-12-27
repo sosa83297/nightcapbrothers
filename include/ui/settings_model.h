@@ -25,8 +25,8 @@ enum class SettingKind {
   kChoice,
   // A drop-down that sets window.width and window.height together.
   kResolution,
-  // On while the lightest graphics settings are in use. See SetPotatoMode.
-  kPotato,
+  // A drop-down of the graphics modes. See SetGraphicsMode.
+  kGraphicsMode,
   // A colour as "#rrggbb", with a colour picker.
   kColor,
   // A button that puts both launcher colours back.
@@ -303,15 +303,25 @@ class FFlagsDocument {
   std::string disk_;
 };
 
-// Holds what potato mode replaced. Potato mode is on while it exists.
-std::filesystem::path PotatoBackupFile(const std::filesystem::path& fflags);
-bool PotatoModeOn(const std::filesystem::path& fflags);
+// The graphics modes, as SetGraphicsMode takes them. kMyGraphics is the
+// user's own settings, with no mode on.
+inline constexpr std::string_view kMyGraphics = "mine";
+inline constexpr std::string_view kPotatoGraphics = "potato";
+inline constexpr std::string_view kBalancedGraphics = "balanced";
+inline constexpr std::string_view kPrettyGraphics = "pretty";
 
-// On: keeps a copy of fflags.json and the window size, then sets the lowest
-// graphics Roblox's own Fast Flag allowlist permits and a small window.
-// Off: puts both back as they were.
-bool SetPotatoMode(bool on, SettingsDocument* document, FFlagsDocument* fflags,
-                   std::string* error);
+// Holds the user's own settings while a mode is on, and which mode it is.
+// Named after potato mode, the first one, so older copies still work.
+std::filesystem::path GraphicsBackupFile(const std::filesystem::path& fflags);
+
+// The mode in use. A copy that names no mode was made by potato mode.
+std::string GraphicsMode(const std::filesystem::path& fflags);
+
+// Picks a mode: sets its Fast Flags, texture quality and resolution, keeping a
+// copy of the user's own. kMyGraphics puts those back. Flags the user added
+// while a mode was on are kept.
+bool SetGraphicsMode(std::string_view mode, SettingsDocument* document,
+                     FFlagsDocument* fflags, std::string* error);
 
 }  // namespace ui
 }  // namespace mocktail

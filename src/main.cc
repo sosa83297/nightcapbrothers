@@ -79,6 +79,7 @@
 #include "runtime/running_instance.h"
 #include "runtime/server_info_overlay.h"
 #include "ui/game_menu.h"
+#include "ui/settings_model.h"
 #include "ui/translate.h"
 #include "runtime/settings_launcher.h"
 #include "runtime/roblox_cache.h"
@@ -1414,14 +1415,14 @@ int main(int argc, char* argv[]) {
     return EXIT_FAILURE;
   }
   if (command_line.options.mode == mocktail::runtime::CommandMode::kRun) {
-    // Potato mode remembers its own window, so the usual one, maximized or
-    // not, is back once it is off. See ui::SetPotatoMode.
-    std::error_code potato_error;
-    const char* window_state_name =
-        std::filesystem::exists(paths.config_root() / "potato-backup.json",
-                                potato_error)
-            ? "window-state-potato.json"
-            : "window-state.json";
+    // Each graphics mode remembers its own window, so the usual one, maximized
+    // or not, is back once the mode is off. See ui::SetGraphicsMode.
+    const std::string graphics_mode =
+        mocktail::ui::GraphicsMode(paths.config_root() / "fflags.json");
+    const std::string window_state_name =
+        graphics_mode == mocktail::ui::kMyGraphics
+            ? "window-state.json"
+            : "window-state-" + graphics_mode + ".json";
     const mocktail::Status window_state_status =
         mocktail::window::ConfigureWindowStatePersistence(paths.state_root() /
                                                           window_state_name);

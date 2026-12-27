@@ -10,6 +10,7 @@
 #include <algorithm>
 #include <filesystem>
 #include <fstream>
+#include <memory>
 #include <optional>
 #include <set>
 #include <sstream>
@@ -1706,6 +1707,98 @@ TEST(SettingsPagesTest, TextGroupsExplainTheirPlaceholders) {
       }
     }
   }
+}
+
+class GraphicsModeTest : public SettingsModelTest {
+ protected:
+  void SetUp() override {
+    SettingsModelTest::SetUp();
+    document_ = std::make_unique<SettingsDocument>(file_);
+    std::string error;
+    ASSERT_TRUE(document_->Load(&error)) << error;
+    ASSERT_TRUE(document_->SetResolution("640x480", &error)) << error;
+    flags_ = file_.parent_path() / "fflags.json";
+    std::ofstream(flags_) << kMine;
+  }
+
+  // Loads the flags again each time, as the window does.
+  bool Pick(std::string_view mode) {
+    FFlagsDocument fflags(flags_);
+    std::string error;
+    const bool ok = fflags.Load(&error) &&
+                    SetGraphicsMode(mode, document_.get(), &fflags, &error);
+    EXPECT_TRUE(ok) << error;
+    return ok;
+  }
+
+  std::string Flags() const {
+    std::ostringstream text;
+    text << std::ifstream(flags_).rdbuf();
+    return text.str();
+  }
+
+  bool Has(std::string_view text) const {
+    return Flags().find(text) != std::string::npos;
+  }
+
+  static constexpr char kMine[] = "{\n  \"FFlagMine\": true\n}\n";
+  std::unique_ptr<SettingsDocument> document_;
+  std::filesystem::path flags_;
+};
+
+TEST_F(GraphicsModeTest, EveryModeGoesBackToTheUsersOwn) {
+  EXPECT_EQ(GraphicsMode(flags_), kMyGraphics);
+  for (const std::string_view mode :
+       {kPotatoGraphics, kBalancedGraphics, kPrettyGraphics}) {
+    ASSERT_TRUE(Pick(mode));
+    EXPECT_EQ(GraphicsMode(flags_), mode);
+    EXPECT_TRUE(Has("FFlagMine"));
+    EXPECT_NE(document_->Resolution(), "640x480");
+  }
+  ASSERT_TRUE(Pick(kMyGraphics));
+  EXPECT_EQ(GraphicsMode(flags_), kMyGraphics);
+  EXPECT_EQ(Flags(), kMine);
+  EXPECT_EQ(document_->Resolution(), "640x480");
+  EXPECT_EQ(document_->Value("graphics.texture_detail"), "");
+}
+
+TEST_F(GraphicsModeTest, SwitchingLeavesNothingOfTheOldMode) {
+  ASSERT_TRUE(Pick(kPotatoGraphics));
+  EXPECT_TRUE(Has("FFlagDebugSkyGray"));
+  EXPECT_EQ(document_->Value("graphics.texture_detail"), "very_low");
+  ASSERT_TRUE(Pick(kPrettyGraphics));
+  EXPECT_FALSE(Has("FFlagDebugSkyGray"));
+  EXPECT_EQ(document_->Value("graphics.texture_detail"), "normal");
+  EXPECT_EQ(document_->Resolution(), "1366x768");
+}
+
+TEST_F(GraphicsModeTest, OldPotatoCopyIsReadAndAddedFlagsAreKept) {
+  std::ofstream(GraphicsBackupFile(flags_))
+      << R"({"fflags":"{\n}\n","resolution":"800x600",)"
+         R"("texture_detail":"normal"})";
+  std::ofstream(flags_) << R"({"DFIntDebugFRMQualityLevelOverride": 1,
+      "FIntDebugTextureManagerSkipMips": 2, "DFFlagReduceCPUWhenBG": true})";
+  EXPECT_EQ(GraphicsMode(flags_), kPotatoGraphics);
+  ASSERT_TRUE(Pick(kPrettyGraphics));
+  EXPECT_TRUE(Has("DFFlagReduceCPUWhenBG"));
+  EXPECT_TRUE(Has("\"FIntDebugTextureManagerSkipMips\": 0"));
+  ASSERT_TRUE(Pick(kMyGraphics));
+  EXPECT_TRUE(Has("DFFlagReduceCPUWhenBG"));
+  EXPECT_TRUE(Has("\"FIntDebugTextureManagerSkipMips\": 2"));
+  EXPECT_FALSE(Has("DFIntDebugFRMQualityLevelOverride"));
+  EXPECT_EQ(document_->Resolution(), "800x600");
+}
+
+TEST_F(GraphicsModeTest, DamagedCopyChangesNothing) {
+  std::ofstream(GraphicsBackupFile(flags_)) << "oops";
+  FFlagsDocument fflags(flags_);
+  std::string error;
+  ASSERT_TRUE(fflags.Load(&error)) << error;
+  EXPECT_FALSE(
+      SetGraphicsMode(kBalancedGraphics, document_.get(), &fflags, &error));
+  EXPECT_NE(error.find("damaged"), std::string::npos);
+  EXPECT_EQ(Flags(), kMine);
+  EXPECT_EQ(document_->Resolution(), "640x480");
 }
 
 }  // namespace

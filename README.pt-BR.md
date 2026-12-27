@@ -18,9 +18,9 @@ Roblox Corporation, e o Roblox não vem junto: ele é baixado quando você joga.
 - Uma tela inicial roxa e verde, com os ajustes e o botão **Jogar**. Dá para
   escolher as duas cores.
 - Inglês e português do Brasil.
-- **Modo batata**: um botão deixa o gráfico o mais leve possível, e outro clique
-  volta como estava. O Roblox não deixa desligar as animações nem algumas
-  partículas.
+- Três modos gráficos: **Batata** (o mais rápido), **Equilibrado** e **Bonito**
+  (o mais lento). **Meus ajustes** volta como estava. O Roblox não deixa desligar
+  as animações nem algumas partículas.
 - Resolução a partir de 320x240, opção de ocupar a tela toda e qualidade das
   texturas.
 - Um menu dentro do jogo, na tecla **F8**.

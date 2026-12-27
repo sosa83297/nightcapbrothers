@@ -569,11 +569,14 @@ void RefreshRow(Row* row, bool keep_edit) {
       }
       break;
     case SettingKind::kChoice:
+    case SettingKind::kGraphicsMode:
     case SettingKind::kResolution: {
       // Not a single key of config.yaml.
       std::string shown = value;
       if (setting.kind == SettingKind::kResolution) {
         shown = row->window->document.Resolution();
+      } else if (setting.kind == SettingKind::kGraphicsMode) {
+        shown = mocktail::ui::GraphicsMode(row->window->fflags.file());
       }
       const std::size_t index = ChoiceIndex(setting, shown);
       std::string unlisted = index == kNoChoice ? shown : std::string();
@@ -638,11 +641,6 @@ void RefreshRow(Row* row, bool keep_edit) {
       break;
     case SettingKind::kSound:
       if (!row->sound_shown) RefreshSoundRow(row);
-      break;
-    case SettingKind::kPotato:
-      adw_switch_row_set_active(
-          ADW_SWITCH_ROW(row->widget),
-          mocktail::ui::PotatoModeOn(row->window->fflags.file()));
       break;
     case SettingKind::kColor: {
       const std::string text = value.empty() ? Text(setting.default_value) : value;
@@ -1161,19 +1159,18 @@ void OnLinkHandlerChanged(GObject* object, GParamSpec*, gpointer user_data) {
   row->window->refreshing = false;
 }
 
-void OnPotatoChanged(GObject* object, GParamSpec*, gpointer user_data) {
+void OnGraphicsModeChanged(GObject* object, GParamSpec*, gpointer user_data) {
   Row* row = static_cast<Row*>(user_data);
   SettingsWindow* window = row->window;
-  const bool wanted = adw_switch_row_get_active(ADW_SWITCH_ROW(object));
-  if (window->refreshing ||
-      wanted == mocktail::ui::PotatoModeOn(window->fflags.file())) {
-    return;
-  }
+  const guint selected = adw_combo_row_get_selected(ADW_COMBO_ROW(object));
+  if (window->refreshing || selected >= row->setting->choices.size()) return;
+  const std::string_view wanted = row->setting->choices[selected].value;
+  if (wanted == mocktail::ui::GraphicsMode(window->fflags.file())) return;
   SettingsDocument& document = EditDocument(window);
   FFlagsDocument fflags(window->fflags.file());
   std::string error;
   if (fflags.Load(&error) &&
-      mocktail::ui::SetPotatoMode(wanted, &document, &fflags, &error)) {
+      mocktail::ui::SetGraphicsMode(wanted, &document, &fflags, &error)) {
     OnChangeSaved(window, false);
   } else {
     ShowError(window, error);
@@ -2363,10 +2360,10 @@ void AddRow(SettingsWindow* window, GtkWidget* container,
       g_signal_connect(button, "clicked", G_CALLBACK(OnDefaultColors), window);
       break;
     }
-    case SettingKind::kPotato:
-      row.widget = adw_switch_row_new();
-      g_signal_connect(row.widget, "notify::active",
-                       G_CALLBACK(OnPotatoChanged), &row);
+    case SettingKind::kGraphicsMode:
+      row.widget = adw_combo_row_new();
+      g_signal_connect(row.widget, "notify::selected",
+                       G_CALLBACK(OnGraphicsModeChanged), &row);
       break;
     case SettingKind::kLinkHandler:
       row.widget = adw_switch_row_new();
@@ -2618,7 +2615,7 @@ void AddRow(SettingsWindow* window, GtkWidget* container,
       setting.kind != SettingKind::kSound &&
       setting.kind != SettingKind::kLinkHandler &&
       setting.kind != SettingKind::kResolution &&
-      setting.kind != SettingKind::kPotato &&
+      setting.kind != SettingKind::kGraphicsMode &&
       setting.kind != SettingKind::kDefaultColors) {
     row.reset = NewResetButton(&row);
     adw_action_row_add_suffix(ADW_ACTION_ROW(row.widget), row.reset);

@@ -536,14 +536,18 @@ const std::vector<SettingsPage>& SettingsPages() {
        {
            {"Picture",
             {
-                {"potato_mode",
-                 "Potato mode",
-                 "Lightest, ugliest graphics. Click again to go back. Changes "
-                 "after the game restarts. Some particles and all animations "
-                 "stay: Roblox does not let them be turned off.",
-                 SettingKind::kPotato,
-                 {},
-                 "false",
+                {"graphics_mode",
+                 "Graphics mode",
+                 "Potato is the fastest, Pretty the slowest. My settings puts "
+                 "yours back. Changes after the game restarts.",
+                 SettingKind::kGraphicsMode,
+                 {
+                     {kMyGraphics, "My settings"},
+                     {kPotatoGraphics, "Potato"},
+                     {kBalancedGraphics, "Balanced"},
+                     {kPrettyGraphics, "Pretty"},
+                 },
+                 kMyGraphics,
                  {}},
                 {"resolution",
                  "Resolution",
@@ -1769,7 +1773,7 @@ bool SettingsDocument::IsChanged(const Setting& setting) const {
     case SettingKind::kCursor:
     case SettingKind::kSound:
     case SettingKind::kLinkHandler:
-    case SettingKind::kPotato:
+    case SettingKind::kGraphicsMode:
     case SettingKind::kDefaultColors:
       return false;
     case SettingKind::kColor:
@@ -1951,63 +1955,173 @@ bool FFlagsDocument::Save(std::string_view text, std::string* error) {
 
 namespace {
 
-// Only names on Roblox's Fast Flag allowlist. It has none for particles or
-// animations; the lowest quality level is what thins effects out.
-const std::vector<PresetFlag>& PotatoFlags() {
-  static const std::vector<PresetFlag> flags = {
-      {"DFIntDebugFRMQualityLevelOverride", "1", true},
-      {"FIntDebugForceMSAASamples", "0", true},
-      {"FIntFRMMaxGrassDistance", "0", true},
-      {"FIntFRMMinGrassDistance", "0", true},
-      {"FIntGrassMovementReducedMotionFactor", "0", true},
-      {"DFFlagDebugPauseVoxelizer", "true", true},
-      {"FFlagDebugSkyGray", "true", true},
-      {"DFIntCSGLevelOfDetailSwitchingDistance", "0", true},
-      {"DFIntCSGLevelOfDetailSwitchingDistanceL12", "0", true},
-      {"DFIntCSGLevelOfDetailSwitchingDistanceL23", "0", true},
-      {"DFIntCSGLevelOfDetailSwitchingDistanceL34", "0", true},
+struct GraphicsModeSettings {
+  std::string_view name;
+  std::string_view resolution;
+  std::string_view texture_detail;
+  std::vector<PresetFlag> flags;
+};
+
+// Roblox's Fast Flag allowlist has none for particles or animations; the
+// lowest quality level is what thins effects out.
+const std::vector<GraphicsModeSettings>& GraphicsModes() {
+  static const std::vector<GraphicsModeSettings> modes = {
+      {kPotatoGraphics,
+       "800x600",
+       "very_low",
+       {
+           {"DFIntDebugFRMQualityLevelOverride", "1", true},
+           {"FIntDebugForceMSAASamples", "0", true},
+           {"FIntFRMMaxGrassDistance", "0", true},
+           {"FIntFRMMinGrassDistance", "0", true},
+           {"FIntGrassMovementReducedMotionFactor", "0", true},
+           {"DFFlagDebugPauseVoxelizer", "true", true},
+           {"FFlagDebugSkyGray", "true", true},
+           {"DFIntCSGLevelOfDetailSwitchingDistance", "0", true},
+           {"DFIntCSGLevelOfDetailSwitchingDistanceL12", "0", true},
+           {"DFIntCSGLevelOfDetailSwitchingDistanceL23", "0", true},
+           {"DFIntCSGLevelOfDetailSwitchingDistanceL34", "0", true},
+       }},
+      // No grass, but the sky, the lighting and the shapes stay.
+      {kBalancedGraphics,
+       "1024x576",
+       "low",
+       {
+           {"DFIntDebugFRMQualityLevelOverride", "6", true},
+           {"FIntDebugForceMSAASamples", "0", true},
+           {"FIntFRMMaxGrassDistance", "0", true},
+           {"FIntFRMMinGrassDistance", "0", true},
+       }},
+      // The last two undo flags people add by hand to blur textures.
+      {kPrettyGraphics,
+       "1366x768",
+       "normal",
+       {
+           {"DFIntDebugFRMQualityLevelOverride", "14", true},
+           {"FIntDebugForceMSAASamples", "4", true},
+           {"DFFlagDebugForceAnisoOff", "false", true},
+           {"FIntDebugTextureManagerSkipMips", "0", true},
+       }},
   };
-  return flags;
+  return modes;
 }
 
-constexpr std::string_view kPotatoResolution = "800x600";
+const GraphicsModeSettings* FindGraphicsMode(std::string_view name) {
+  for (const GraphicsModeSettings& mode : GraphicsModes()) {
+    if (mode.name == name) return &mode;
+  }
+  return nullptr;
+}
+
 constexpr std::string_view kTextureDetailKey = "graphics.texture_detail";
+
+// The part of the settings a graphics mode replaces.
+struct Graphics {
+  std::string fflags;
+  std::string resolution;
+  std::string texture_detail;
+};
+
+bool HasFlag(const std::vector<PresetFlag>& flags, const std::string& name) {
+  return std::any_of(flags.begin(), flags.end(), [&](const PresetFlag& flag) {
+    return flag.name == name;
+  });
+}
+
+bool ParseGraphicsBackup(const std::string& text, Graphics* graphics) {
+  const nlohmann::json saved = nlohmann::json::parse(text, nullptr, false);
+  if (!saved.is_object()) return false;
+  for (const char* key : {"fflags", "resolution", "texture_detail"}) {
+    if (saved.contains(key) && !saved[key].is_string()) return false;
+  }
+  if (!saved.contains("fflags") || !saved.contains("resolution")) return false;
+  graphics->fflags = saved["fflags"].get<std::string>();
+  graphics->resolution = saved["resolution"].get<std::string>();
+  graphics->texture_detail = saved.value("texture_detail", "");
+  return true;
+}
+
+bool ApplyGraphics(const Graphics& graphics, SettingsDocument* document,
+                   FFlagsDocument* fflags, std::string* error) {
+  return fflags->Save(graphics.fflags, error) &&
+         document->Set(kTextureDetailKey, graphics.texture_detail, error) &&
+         document->SetResolution(graphics.resolution, error);
+}
 
 }  // namespace
 
-std::filesystem::path PotatoBackupFile(const std::filesystem::path& fflags) {
+std::filesystem::path GraphicsBackupFile(const std::filesystem::path& fflags) {
   return fflags.parent_path() / "potato-backup.json";
 }
 
-bool PotatoModeOn(const std::filesystem::path& fflags) {
+std::string GraphicsMode(const std::filesystem::path& fflags) {
+  const std::filesystem::path backup = GraphicsBackupFile(fflags);
   std::error_code ignored;
-  return std::filesystem::exists(PotatoBackupFile(fflags), ignored);
+  if (!std::filesystem::exists(backup, ignored)) {
+    return std::string(kMyGraphics);
+  }
+  const runtime::RuntimeConfigText read = runtime::ReadOptionalTextFile(backup);
+  const nlohmann::json saved =
+      nlohmann::json::parse(read ? read.text : "", nullptr, false);
+  if (saved.is_object() && saved.contains("mode") &&
+      saved["mode"].is_string()) {
+    const std::string mode = saved["mode"].get<std::string>();
+    if (FindGraphicsMode(mode) != nullptr) return mode;
+  }
+  return std::string(kPotatoGraphics);
 }
 
-bool SetPotatoMode(bool on, SettingsDocument* document, FFlagsDocument* fflags,
-                   std::string* error) {
-  const std::filesystem::path backup = PotatoBackupFile(fflags->file());
-  if (PotatoModeOn(fflags->file()) == on) return true;
-  if (!on) {
+bool SetGraphicsMode(std::string_view mode, SettingsDocument* document,
+                     FFlagsDocument* fflags, std::string* error) {
+  const std::filesystem::path backup = GraphicsBackupFile(fflags->file());
+  const std::string old_mode = GraphicsMode(fflags->file());
+  if (old_mode == mode) return true;
+  const GraphicsModeSettings* wanted = FindGraphicsMode(mode);
+  if (wanted == nullptr && mode != kMyGraphics) {
+    *error = "There is no graphics mode called " + std::string(mode);
+    return false;
+  }
+
+  const Graphics before = {fflags->Text(), document->Resolution(),
+                           document->Value(kTextureDetailKey)};
+  Graphics mine = before;
+  std::string old_backup;
+  std::vector<PresetFlag> added;
+  if (const GraphicsModeSettings* old = FindGraphicsMode(old_mode)) {
     const runtime::RuntimeConfigText read =
         runtime::ReadOptionalTextFile(backup);
     if (!read) {
       *error = read.error;
       return false;
     }
-    const nlohmann::json saved =
-        nlohmann::json::parse(read.text, nullptr, false);
-    if (!saved.is_object() || !saved.contains("fflags") ||
-        !saved["fflags"].is_string() || !saved.contains("resolution") ||
-        !saved["resolution"].is_string()) {
+    old_backup = read.text;
+    if (!ParseGraphicsBackup(old_backup, &mine)) {
       *error = "The copy of your old settings is damaged: " + backup.string();
       return false;
     }
-    if (!fflags->Save(saved["fflags"].get<std::string>(), error) ||
-        !document->SetResolution(saved["resolution"].get<std::string>(),
-                                 error) ||
-        !document->Set(kTextureDetailKey, saved.value("texture_detail", ""),
-                       error)) {
+    std::vector<PresetFlag> now;
+    std::vector<PresetFlag> own;
+    if (!ParseFFlags(before.fflags, &now, error) ||
+        !ParseFFlags(mine.fflags, &own, error)) {
+      return false;
+    }
+    for (const PresetFlag& flag : now) {
+      if (!HasFlag(old->flags, flag.name) && !HasFlag(own, flag.name)) {
+        added.push_back(flag);
+      }
+    }
+    if (!added.empty()) {
+      Preset kept;
+      kept.flags = own;
+      kept.flags.insert(kept.flags.end(), added.begin(), added.end());
+      mine.fflags = FFlagsText(kept);
+    }
+  }
+
+  if (wanted == nullptr) {
+    if (!ApplyGraphics(mine, document, fflags, error)) {
+      std::string undo_error;
+      ApplyGraphics(before, document, fflags, &undo_error);
       return false;
     }
     std::error_code failed;
@@ -2018,44 +2132,48 @@ bool SetPotatoMode(bool on, SettingsDocument* document, FFlagsDocument* fflags,
     }
     return true;
   }
+
+  std::vector<PresetFlag> own;
+  if (!ParseFFlags(mine.fflags, &own, error)) return false;
   Preset preset;
-  if (!ParseFFlags(fflags->Text(), &preset.flags, error)) return false;
-  for (const PresetFlag& flag : PotatoFlags()) {
-    preset.flags.erase(
-        std::remove_if(preset.flags.begin(), preset.flags.end(),
-                       [&](const PresetFlag& old) {
-                         return old.name == flag.name;
-                       }),
-        preset.flags.end());
-    preset.flags.push_back(flag);
+  for (const PresetFlag& flag : own) {
+    if (!HasFlag(wanted->flags, flag.name)) preset.flags.push_back(flag);
   }
+  preset.flags.insert(preset.flags.end(), wanted->flags.begin(),
+                      wanted->flags.end());
+
   // The copy comes first, so nothing is replaced without one.
-  const std::string before = fflags->Text();
-  const nlohmann::json saved = {{"fflags", before},
-                                {"resolution", document->Resolution()},
-                                {"texture_detail",
-                                 document->Value(kTextureDetailKey)}};
-  const runtime::RuntimeConfigSaveResult copied = runtime::SaveCheckedTextFile(
-      backup, "", saved.dump(2) + "\n",
-      [](const std::filesystem::path&) { return std::string(); });
+  const nlohmann::json saved = {{"mode", mode},
+                                {"fflags", mine.fflags},
+                                {"resolution", mine.resolution},
+                                {"texture_detail", mine.texture_detail}};
+  const std::string new_backup = saved.dump(2) + "\n";
+  const auto accept = [](const std::filesystem::path&) {
+    return std::string();
+  };
+  const runtime::RuntimeConfigSaveResult copied =
+      runtime::SaveCheckedTextFile(backup, old_backup, new_backup, accept);
   if (!copied) {
     *error = copied.error;
     return false;
   }
-  std::error_code ignored;
-  if (!fflags->Save(FFlagsText(preset), error)) {
-    std::filesystem::remove(backup, ignored);
-    return false;
+  if (ApplyGraphics({FFlagsText(preset), std::string(wanted->resolution),
+                     std::string(wanted->texture_detail)},
+                    document, fflags, error)) {
+    return true;
   }
-  if (!document->Set(kTextureDetailKey, "very_low", error) ||
-      !document->SetResolution(kPotatoResolution, error)) {
-    std::string undo_error;
-    if (fflags->Save(before, &undo_error)) {
+  // The copy goes back only once the settings have.
+  std::string undo_error;
+  if (ApplyGraphics(before, document, fflags, &undo_error)) {
+    if (old_backup.empty()) {
+      std::error_code ignored;
       std::filesystem::remove(backup, ignored);
+    } else {
+      (void)runtime::SaveCheckedTextFile(backup, new_backup, old_backup,
+                                         accept);
     }
-    return false;
   }
-  return true;
+  return false;
 }
 
 }  // namespace ui
