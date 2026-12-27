@@ -316,7 +316,7 @@ TEST(UpdateStripTest, RobloxComesBeforeNightcap) {
   facts.roblox_newer.clear();
   const UpdateStrip strip = DescribeUpdateStrip(facts);
   EXPECT_EQ(strip.title, "Nightcap 0.6.2 is out. You have 0.6.1.");
-  EXPECT_EQ(strip.button, "How to update");
+  EXPECT_EQ(strip.button, "Download");
   EXPECT_EQ(strip.action, UpdateStripAction::kNightcapHowTo);
   facts.nightcap_can_install = true;
   EXPECT_EQ(DescribeUpdateStrip(facts).action, UpdateStripAction::kNightcap);

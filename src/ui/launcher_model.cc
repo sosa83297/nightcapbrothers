@@ -278,7 +278,7 @@ UpdateStrip DescribeUpdateStrip(const UpdateStripFacts& facts) {
       strip.button_enabled = !facts.game_running;
       strip.action = UpdateStripAction::kNightcap;
     } else {
-      strip.button = "How to update";
+      strip.button = "Download";
       strip.action = UpdateStripAction::kNightcapHowTo;
     }
     strip.title += facts.nightcap_can_install && facts.game_running

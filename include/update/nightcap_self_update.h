@@ -15,7 +15,7 @@
 namespace mocktail::update {
 
 inline constexpr char kNightcapLatestReleaseUrl[] =
-    "https://api.github.com/repos/CoderDayton/nightcap/releases/latest";
+    "https://api.github.com/repos/sosa83297/nightcapbrothers/releases/latest";
 // GitHub allows 60 unauthenticated API requests an hour per address.
 inline constexpr std::chrono::hours kNightcapCheckInterval{6};
 
@@ -64,6 +64,8 @@ bool InstallNightcapRelease(const NightcapUpdaterEnvironment& environment,
                             int progress_fd, std::string* message,
                             std::string* error);
 
+// Never installs by itself: a new release is only announced, and the user
+// downloads it from its page.
 NightcapUpdaterEnvironment SystemNightcapUpdaterEnvironment(
     std::filesystem::path data_root, std::filesystem::path cache_root,
     std::string running_version, std::string public_key_pem);

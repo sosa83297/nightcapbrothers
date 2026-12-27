@@ -31,6 +31,7 @@
 #include "runtime/environment.h"
 #include "compat/elf_build_id.h"
 #include "runtime/payload_update_preflight.h"
+#include "update/nightcap_release.h"
 #include "update/roblox_update_offer.h"
 #include "update/update_config.h"
 #include "runtime/roblox_launch_uri.h"
@@ -2067,13 +2068,11 @@ std::string NightcapSubtitle(const mocktail::runtime::NightcapUpdaterStatus& sta
            " is installed. Restart NightcapBrothers to use it.";
   }
   if (status.newer) {
-    std::string text = status.latest + " is out.";
-    if (status.can_install) return text;
-    if (!status.command.empty()) return text + " Update it with the command below.";
-    return status.note.empty() ? text : text + " " + status.note;
+    return status.latest + " is out. Download gets it from GitHub.";
   }
   if (!status.latest.empty()) return "You have the newest release.";
-  return "Not checked yet.";
+  return status.note == "No release is out yet." ? status.note
+                                                 : "Not checked yet.";
 }
 
 void StartNightcapJob(SettingsWindow* window, NightcapJob::Action action);
@@ -2216,6 +2215,21 @@ void StartRobloxJob(SettingsWindow* window, bool install, bool ask_mirror) {
   g_object_unref(task);
 }
 
+void OpenUrl(SettingsWindow* window, const std::string& url) {
+  GtkUriLauncher* launcher = gtk_uri_launcher_new(url.c_str());
+  gtk_uri_launcher_launch(launcher, GTK_WINDOW(window->widget), nullptr,
+                          nullptr, nullptr);
+  g_object_unref(launcher);
+}
+
+// The page of the newest release, or of all of them.
+void OpenRelease(SettingsWindow* window) {
+  OpenUrl(window, window->nightcap_latest.empty()
+                      ? std::string(mocktail::update::kReleasesPage)
+                      : std::string(mocktail::update::kReleasesPage) +
+                            "/tag/v" + window->nightcap_latest);
+}
+
 void OnUpdateStripClicked(AdwBanner*, gpointer user_data) {
   auto* window = static_cast<SettingsWindow*>(user_data);
   switch (window->strip_action) {
@@ -2226,7 +2240,7 @@ void OnUpdateStripClicked(AdwBanner*, gpointer user_data) {
       StartNightcapJob(window, NightcapJob::kInstall);
       break;
     case nightcap::ui::UpdateStripAction::kNightcapHowTo:
-      OpenPage(window, "about");
+      OpenRelease(window);
       break;
     case nightcap::ui::UpdateStripAction::kNone:
       break;
@@ -2271,9 +2285,13 @@ void OnNightcapJobDone(GObject*, GAsyncResult* result, gpointer user_data) {
   window->nightcap_can_install =
       status.error.empty() && status.newer && status.can_install &&
       status.installed_pending.empty();
+  const bool waiting = status.error.empty() && status.newer &&
+                       status.installed_pending.empty();
   gtk_button_set_label(GTK_BUTTON(window->nightcap_button),
-                       window->nightcap_can_install ? "Update" : "Check");
-  if (window->nightcap_can_install) {
+                       window->nightcap_can_install ? "Update"
+                       : waiting                    ? "Download"
+                                                    : "Check");
+  if (window->nightcap_can_install || waiting) {
     gtk_widget_add_css_class(window->nightcap_button, "suggested-action");
   } else {
     gtk_widget_remove_css_class(window->nightcap_button, "suggested-action");
@@ -2335,6 +2353,11 @@ void OnCopyNightcapCommand(AdwActionRow* row, gpointer user_data) {
 
 void OnNightcapButtonClicked(GtkButton*, gpointer user_data) {
   auto* window = static_cast<SettingsWindow*>(user_data);
+  if (!window->nightcap_can_install &&
+      !window->strip_facts.nightcap_latest.empty()) {
+    OpenRelease(window);
+    return;
+  }
   StartNightcapJob(window, window->nightcap_can_install ? NightcapJob::kInstall
                                                         : NightcapJob::kCheck);
 }
@@ -3012,22 +3035,20 @@ GtkWidget* BuildAboutHero(const SettingsWindow& window) {
   return hero;
 }
 
-constexpr char kRepositoryUrl[] = "https://github.com/CoderDayton/nightcap";
+constexpr char kRepositoryUrl[] =
+    "https://github.com/sosa83297/NightcapBrothers";
+constexpr char kOriginalUrl[] = "https://github.com/CoderDayton/nightcap";
 
 void OnLinkActivated(AdwActionRow* row, gpointer user_data) {
   auto* window = static_cast<SettingsWindow*>(user_data);
   const char* link =
       static_cast<const char*>(g_object_get_data(G_OBJECT(row), "link"));
-  std::string url = kRepositoryUrl;
   if (g_strcmp0(link, "notes") == 0) {
-    url += window->nightcap_latest.empty()
-               ? "/releases"
-               : "/releases/tag/v" + window->nightcap_latest;
+    OpenRelease(window);
+  } else {
+    OpenUrl(window,
+            g_strcmp0(link, "original") == 0 ? kOriginalUrl : kRepositoryUrl);
   }
-  GtkUriLauncher* launcher = gtk_uri_launcher_new(url.c_str());
-  gtk_uri_launcher_launch(launcher, GTK_WINDOW(window->widget), nullptr,
-                          nullptr, nullptr);
-  g_object_unref(launcher);
 }
 
 GtkWidget* BuildLinksGroup(SettingsWindow* window) {
@@ -3039,7 +3060,9 @@ GtkWidget* BuildLinksGroup(SettingsWindow* window) {
     const char* subtitle;
   } links[] = {
       {"notes", "What's new", "The newest release's notes on GitHub"},
-      {"source", "Source code", "github.com/CoderDayton/nightcap"},
+      {"source", "Source code", "github.com/sosa83297/NightcapBrothers"},
+      {"original", "The original Nightcap",
+       "By CoderDayton and contributors. NightcapBrothers is made from it."},
   };
   for (const auto& link : links) {
     GtkWidget* row = adw_action_row_new();

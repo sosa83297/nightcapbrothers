@@ -25,7 +25,7 @@ namespace {
 namespace fs = std::filesystem;
 
 constexpr char kDownload[] =
-    "https://github.com/CoderDayton/nightcap/releases/download/";
+    "https://github.com/sosa83297/nightcapbrothers/releases/download/";
 
 std::string Sha256Hex(const std::string& bytes) {
   unsigned char digest[SHA256_DIGEST_LENGTH];
@@ -95,7 +95,7 @@ struct FakeGithub {
                 "/" + name + R"("})";
     }
     return R"({"tag_name":"v)" + version +
-           R"(","html_url":"https://github.com/CoderDayton/nightcap/releases/tag/v)" +
+           R"(","html_url":"https://github.com/sosa83297/nightcapbrothers/releases/tag/v)" +
            version + R"(","assets":[)" + assets + "]}";
   }
 
@@ -354,7 +354,7 @@ TEST_F(NightcapSelfUpdateTest, ReleasePackagesWithoutPkexecGetTheirCommand) {
   github_.Publish(key_, "nightcap_0.6.0_amd64.deb", "deb");
   github_.files["nightcap-0.6.0-1.fc44.x86_64.rpm"] = "rpm";
   const std::string download =
-      "https://github.com/CoderDayton/nightcap/releases/download/v0.6.0/";
+      "https://github.com/sosa83297/nightcapbrothers/releases/download/v0.6.0/";
   std::string error;
 
   env_.method = {};
@@ -401,6 +401,49 @@ TEST_F(NightcapSelfUpdateTest, PackagesInstallThroughPkexec) {
   error.clear();
   EXPECT_FALSE(InstallNightcapRelease(env_, -1, &message, &error));
   EXPECT_NE(error.find("dismissed"), std::string::npos) << error;
+}
+
+TEST_F(NightcapSelfUpdateTest, NoReleaseYetIsNotAnError) {
+  int calls = 0;
+  env_.fetch = [&](const HttpTransferRequest& request) {
+    ++calls;
+    EXPECT_EQ(request.url, kNightcapLatestReleaseUrl);
+    HttpBytesResult reply;
+    reply.status_code = 404;
+    reply.error = "HTTP 404";
+    return reply;
+  };
+  std::string error;
+  for (const bool force : {true, false}) {
+    const auto status = CheckNightcapRelease(env_, force, false, &error);
+    ASSERT_TRUE(status) << error;
+    EXPECT_FALSE(status->newer);
+    EXPECT_FALSE(status->latest);
+    EXPECT_EQ(status->note, "No release is out yet.");
+  }
+  EXPECT_EQ(calls, 1);
+}
+
+TEST_F(NightcapSelfUpdateTest, TheOriginalNightcapsReleaseIsIgnored) {
+  fs::create_directories(env_.data_root / "self-update");
+  WriteAll(env_.data_root / "self-update/latest.json",
+           R"({"checked_at":)" + std::to_string(env_.now()) +
+               R"(,"version":"9.9.9","assets":[],"page":)"
+               R"("https://github.com/CoderDayton/nightcap/releases/tag/v9.9.9"})");
+  std::string error;
+  const auto status = CheckNightcapRelease(env_, false, true, &error);
+  ASSERT_TRUE(status) << error;
+  EXPECT_FALSE(status->newer);
+  EXPECT_FALSE(status->latest);
+}
+
+TEST_F(NightcapSelfUpdateTest, TheRealUpdaterOnlyAnnounces) {
+  const NightcapUpdaterEnvironment real = SystemNightcapUpdaterEnvironment(
+      root_ / "data", root_ / "cache", "0.5.6", key_.public_pem);
+  EXPECT_FALSE(real.method.self_update);
+  EXPECT_TRUE(real.method.command.empty());
+  std::string error;
+  EXPECT_FALSE(InstallNightcapRelease(real, -1, nullptr, &error));
 }
 
 }  // namespace

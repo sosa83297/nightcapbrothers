@@ -167,6 +167,15 @@ std::optional<NightcapRelease> FetchLatest(
   request.allowed_hosts = {"api.github.com"};
   request.headers = {"Accept: application/vnd.github+json"};
   const HttpBytesResult reply = env.fetch(request);
+  // GitHub's answer when the project has published nothing.
+  if (reply.status_code == 404) {
+    std::error_code ignored;
+    std::filesystem::create_directories(StoreRoot(env), ignored);
+    (void)WriteStateFile(StoreRoot(env) / "latest.json",
+                         {{"checked_at", env.now()}, {"none", true}});
+    Fail(error, "no NightcapBrothers release is out yet");
+    return std::nullopt;
+  }
   if (!reply) {
     Fail(error, "cannot reach GitHub: " + reply.error);
     return std::nullopt;
@@ -199,6 +208,22 @@ std::string PendingVersion(const NightcapUpdaterEnvironment& env) {
   return CompareVersions(version, env.running_version).value_or(0) > 0
              ? version
              : std::string();
+}
+
+bool NoneOut(const nlohmann::json& last) {
+  return last.is_object() && last.value("none", nlohmann::json()) == true;
+}
+
+// The last check, or null when it was about another project: a copy of the
+// original Nightcap leaves its own releases in the same file.
+nlohmann::json LastCheck(const NightcapUpdaterEnvironment& env) {
+  nlohmann::json last = ReadStateFile(StoreRoot(env) / "latest.json");
+  if (NoneOut(last) ||
+      (last.is_object() && StringField(last, "page").rfind(
+                               std::string(kReleasesPage) + "/", 0) == 0)) {
+    return last;
+  }
+  return nullptr;
 }
 
 struct Verified {
@@ -361,7 +386,7 @@ std::optional<NightcapStatus> CheckNightcapRelease(
   status.installed_pending = PendingVersion(env);
   status.method = env.method;
   std::vector<std::string> assets;
-  const nlohmann::json last = ReadStateFile(StoreRoot(env) / "latest.json");
+  const nlohmann::json last = LastCheck(env);
   const auto checked_at = last.is_object() ? last.find("checked_at") : last.end();
   const std::int64_t checked =
       last.is_object() && checked_at != last.end() &&
@@ -375,6 +400,11 @@ std::optional<NightcapStatus> CheckNightcapRelease(
   if (!offline && (force || stale)) {
     std::string fetch_error;
     release = FetchLatest(env, &fetch_error);
+    if (!release && NoneOut(LastCheck(env))) {
+      status.checked_at = env.now();
+      status.note = "No release is out yet.";
+      return status;
+    }
     if (!release && (force || !last.is_object())) {
       Fail(error, fetch_error);
       return std::nullopt;
@@ -397,6 +427,10 @@ std::optional<NightcapStatus> CheckNightcapRelease(
         if (name.is_string()) assets.push_back(name.get<std::string>());
       }
     }
+  }
+  if (NoneOut(last) && !release) {
+    status.note = "No release is out yet.";
+    return status;
   }
   const std::string effective = status.installed_pending.empty()
                                     ? env.running_version
@@ -535,7 +569,12 @@ NightcapUpdaterEnvironment SystemNightcapUpdaterEnvironment(
   env.cache_root = std::move(cache_root);
   env.running_version = std::move(running_version);
   env.public_key_pem = std::move(public_key_pem);
+  // The package managers' own commands would bring the original Nightcap.
   env.method = DetectInstallMethod(SystemInstallProbe());
+  env.method.self_update = false;
+  env.method.package.clear();
+  env.method.command.clear();
+  env.method.reason = std::string("Download it from ") + kReleasesPage;
   env.fetch = DownloadBytes;
   env.download = [](const HttpTransferRequest& request, const Path& destination,
                     int progress_fd) {

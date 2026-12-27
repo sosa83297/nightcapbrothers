@@ -99,9 +99,9 @@ TEST(NightcapRelease, SumsParseOnlyWellFormedLines) {
 
 TEST(NightcapRelease, LatestReleaseKeepsItsAssets) {
   const std::string body = R"({"tag_name":"v0.6.0","draft":false,"prerelease":false,
-    "html_url":"https://github.com/CoderDayton/nightcap/releases/tag/v0.6.0",
+    "html_url":"https://github.com/sosa83297/nightcapbrothers/releases/tag/v0.6.0",
     "assets":[{"name":"SHA256SUMS","size":300,
-               "browser_download_url":"https://github.com/CoderDayton/nightcap/releases/download/v0.6.0/SHA256SUMS"}]})";
+               "browser_download_url":"https://github.com/sosa83297/nightcapbrothers/releases/download/v0.6.0/SHA256SUMS"}]})";
   std::string error;
   const auto release = ParseLatestRelease(body, &error);
   ASSERT_TRUE(release) << error;

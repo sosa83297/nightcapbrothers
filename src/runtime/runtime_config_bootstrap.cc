@@ -304,10 +304,10 @@ updates:
   # accepted values resolve the provider chain, which currently starts with
   # APKPure. Supported values: auto, apk-pure.
   source: apk-pure
-  # String (default: auto): Nightcap's own updates. auto checks GitHub at
-  # most every 6 hours and an AppImage installs a new release by itself;
-  # notify only checks; off never asks GitHub. A Roblox build that needs
-  # a newer Nightcap still shows the update dialog.
+  # String (default: auto): news of NightcapBrothers' own releases. auto and
+  # notify look on GitHub and tell you; off never asks GitHub. Nothing is
+  # installed by itself. A Roblox build that needs a newer NightcapBrothers
+  # still shows the update dialog.
   nightcap: auto
 )yaml";
 

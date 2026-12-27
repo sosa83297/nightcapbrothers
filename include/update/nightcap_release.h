@@ -12,8 +12,11 @@
 
 namespace mocktail::update {
 
+// Spelled as GitHub spells it in its answers, in small letters.
+inline constexpr char kReleasesPage[] =
+    "https://github.com/sosa83297/nightcapbrothers/releases";
 inline constexpr char kReleaseDownloadPrefix[] =
-    "https://github.com/CoderDayton/nightcap/releases/download/";
+    "https://github.com/sosa83297/nightcapbrothers/releases/download/";
 inline constexpr char kSumsAsset[] = "SHA256SUMS";
 inline constexpr char kSumsSignatureAsset[] = "SHA256SUMS.sig";
 

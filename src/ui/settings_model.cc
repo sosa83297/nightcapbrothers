@@ -1402,17 +1402,18 @@ const std::vector<SettingsPage>& SettingsPages() {
                  "",
                  {}},
                 {"updates.nightcap",
-                 "Install updates",
-                 "Automatic installs a new AppImage by itself; other installs "
-                 "update from the row above. Off never checks GitHub.",
+                 "Tell me about new releases",
+                 "Looks on GitHub when this window opens. Nothing is "
+                 "installed by itself.",
                  SettingKind::kChoice,
                  {
-                     {"auto", "Automatic"},
-                     {"notify", "Tell me"},
+                     {"auto", "On"},
                      {"off", "Off"},
                  },
                  "auto",
-                 {}},
+                 {
+                     {"notify", "auto"},
+                 }},
             }},
        }},
   };
