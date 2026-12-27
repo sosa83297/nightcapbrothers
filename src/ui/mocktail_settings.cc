@@ -660,6 +660,7 @@ void RefreshRow(Row* row, bool keep_edit) {
     case SettingKind::kCache:
     case SettingKind::kNightcapRelease:
     case SettingKind::kDefaultColors:
+    case SettingKind::kResetAll:
       break;
   }
 }
@@ -1297,6 +1298,46 @@ void OnDefaultColors(GtkButton*, gpointer user_data) {
   document.ForgetUndo();
   gtk_widget_set_visible(window->undo, FALSE);
   RefreshRows(window);
+}
+
+void OnResetAllResponse(AdwAlertDialog*, const char* response,
+                        gpointer user_data) {
+  if (g_strcmp0(response, "reset") != 0) return;
+  auto* window = static_cast<SettingsWindow*>(user_data);
+  SettingsDocument& document = EditDocument(window);
+  FFlagsDocument fflags(window->fflags.file());
+  std::filesystem::path copy;
+  std::string error;
+  if (fflags.Load(&error) &&
+      mocktail::ui::ResetAllSettings(&document, &fflags, &copy, &error)) {
+    OnChangeSaved(window, false);
+    Toast(window, "Settings are back to default. The old ones are in the "
+                  "config folder.");
+  } else {
+    ShowError(window, error);
+  }
+  // Undo would take back only a part of this change.
+  document.ForgetUndo();
+  gtk_widget_set_visible(window->undo, FALSE);
+  RefreshRows(window);
+}
+
+void OnResetAllClicked(GtkButton*, gpointer user_data) {
+  auto* window = static_cast<SettingsWindow*>(user_data);
+  AdwDialog* question = adw_alert_dialog_new(
+      "Put every setting back to default?",
+      "Your sign-in, language, colors, and your own fonts, cursors and sounds "
+      "stay. Fast flags are cleared. A copy of the old settings is kept in the "
+      "config folder.");
+  adw_alert_dialog_add_responses(ADW_ALERT_DIALOG(question), "cancel",
+                                 "Cancel", "reset", "Back to default", nullptr);
+  adw_alert_dialog_set_response_appearance(ADW_ALERT_DIALOG(question), "reset",
+                                           ADW_RESPONSE_DESTRUCTIVE);
+  adw_alert_dialog_set_default_response(ADW_ALERT_DIALOG(question), "cancel");
+  adw_alert_dialog_set_close_response(ADW_ALERT_DIALOG(question), "cancel");
+  g_signal_connect(question, "response", G_CALLBACK(OnResetAllResponse),
+                   window);
+  adw_dialog_present(question, window->widget);
 }
 
 void OnDeviceChanged(GObject* object, GParamSpec*, gpointer user_data) {
@@ -2360,6 +2401,16 @@ void AddRow(SettingsWindow* window, GtkWidget* container,
       g_signal_connect(button, "clicked", G_CALLBACK(OnDefaultColors), window);
       break;
     }
+    case SettingKind::kResetAll: {
+      row.widget = adw_action_row_new();
+      GtkWidget* button = gtk_button_new_with_label("Back to default");
+      gtk_widget_add_css_class(button, "destructive-action");
+      gtk_widget_set_valign(button, GTK_ALIGN_CENTER);
+      adw_action_row_add_suffix(ADW_ACTION_ROW(row.widget), button);
+      g_signal_connect(button, "clicked", G_CALLBACK(OnResetAllClicked),
+                       window);
+      break;
+    }
     case SettingKind::kGraphicsMode:
       row.widget = adw_combo_row_new();
       g_signal_connect(row.widget, "notify::selected",
@@ -2616,7 +2667,8 @@ void AddRow(SettingsWindow* window, GtkWidget* container,
       setting.kind != SettingKind::kLinkHandler &&
       setting.kind != SettingKind::kResolution &&
       setting.kind != SettingKind::kGraphicsMode &&
-      setting.kind != SettingKind::kDefaultColors) {
+      setting.kind != SettingKind::kDefaultColors &&
+      setting.kind != SettingKind::kResetAll) {
     row.reset = NewResetButton(&row);
     adw_action_row_add_suffix(ADW_ACTION_ROW(row.widget), row.reset);
     // Before the row's own control, so the control stays at the edge.

@@ -716,6 +716,17 @@ const std::vector<SettingsPage>& SettingsPages() {
                       "bottom_left",
                       {}}),
             }},
+           {"Start over",
+            {
+                {"reset_all",
+                 "Back to default",
+                 "Puts the settings of every page back as they came. Your "
+                 "sign-in, language and colors stay.",
+                 SettingKind::kResetAll,
+                 {},
+                 "",
+                 {}},
+            }},
        }},
       {"graphics",
        "Graphics",
@@ -1775,6 +1786,7 @@ bool SettingsDocument::IsChanged(const Setting& setting) const {
     case SettingKind::kLinkHandler:
     case SettingKind::kGraphicsMode:
     case SettingKind::kDefaultColors:
+    case SettingKind::kResetAll:
       return false;
     case SettingKind::kColor:
       return value != fallback;
@@ -1782,7 +1794,8 @@ bool SettingsDocument::IsChanged(const Setting& setting) const {
   return false;
 }
 
-bool SettingsDocument::Reset(const Setting& setting, std::string* error) {
+runtime::RuntimeConfigEdit SettingsDocument::ResetEdit(
+    const Setting& setting) const {
   // The device's own inputs come back once the switch is out of the file.
   if (setting.key == kTouchKey || setting.key == kMouseKey ||
       setting.key == kKeyboardKey) {
@@ -1793,14 +1806,38 @@ bool SettingsDocument::Reset(const Setting& setting, std::string* error) {
         return UnsetIfSet(current, kTouchKeyWithoutDevice);
       });
     }
-    return Save(std::move(edit), error);
+    return edit;
   }
   // An empty device would not load, so it is set to the default preset.
   if (setting.key == kDeviceKey) {
-    return Set(setting.key, setting.default_value, error);
+    return Edit(setting.key, setting.default_value, true);
   }
   // An empty value unsets the key, which brings the default back.
-  return Set(setting.key, "", error);
+  return Edit(setting.key, "", true);
+}
+
+bool SettingsDocument::Reset(const Setting& setting, std::string* error) {
+  return Save(ResetEdit(setting), error);
+}
+
+bool SettingsDocument::ResetAll(const std::set<std::string_view>& keep,
+                                std::string* error) {
+  // Each edit starts from the one before it, and only the last is saved.
+  const std::string before = text_;
+  runtime::RuntimeConfigEdit edit{before, {}};
+  for (const SettingsPage& page : SettingsPages()) {
+    for (const SettingsGroup& group : page.groups) {
+      for (const Setting& setting : group.settings) {
+        if (!edit || keep.count(setting.key) != 0 || !IsChanged(setting)) {
+          continue;
+        }
+        edit = ResetEdit(setting);
+        if (edit) Replace(edit.text);
+      }
+    }
+  }
+  Replace(before);
+  return Save(std::move(edit), error);
 }
 
 runtime::RuntimeConfigEdit SettingsDocument::Edit(std::string_view key,
@@ -2174,6 +2211,72 @@ bool SetGraphicsMode(std::string_view mode, SettingsDocument* document,
     }
   }
   return false;
+}
+
+namespace {
+
+// Copies the files a reset changes into a new folder. Empty on failure.
+std::filesystem::path CopySettings(
+    const std::vector<std::filesystem::path>& files, std::string* error) {
+  const std::filesystem::path parent = files.front().parent_path();
+  std::error_code failed;
+  std::filesystem::path folder;
+  for (int number = 1; folder.empty(); ++number) {
+    const std::filesystem::path candidate =
+        parent / ("before-reset-" + std::to_string(number));
+    if (std::filesystem::create_directory(candidate, failed)) {
+      folder = candidate;
+    } else if (failed) {
+      *error = "Cannot create " + candidate.string() + ": " + failed.message();
+      return {};
+    }
+  }
+  // config.yaml can hold a proxy password.
+  std::filesystem::permissions(folder, std::filesystem::perms::owner_all,
+                               failed);
+  for (const std::filesystem::path& file : files) {
+    if (failed) break;
+    if (std::filesystem::exists(file, failed)) {
+      std::filesystem::copy_file(file, folder / file.filename(), failed);
+    }
+  }
+  if (failed) {
+    *error = "Cannot copy your settings: " + failed.message();
+    std::error_code ignored;
+    std::filesystem::remove_all(folder, ignored);
+    return {};
+  }
+  return folder;
+}
+
+}  // namespace
+
+bool ResetAllSettings(SettingsDocument* document, FFlagsDocument* fflags,
+                      std::filesystem::path* copy, std::string* error) {
+  const std::filesystem::path graphics = GraphicsBackupFile(fflags->file());
+  *copy = CopySettings({document->config_file(), fflags->file(), graphics},
+                       error);
+  if (copy->empty()) return false;
+  if (!document->ResetAll({nightcap::ui::kLanguageKey,
+                           nightcap::ui::kMainColorKey,
+                           nightcap::ui::kSecondColorKey,
+                           "auth.use_libsecret"},
+                          error)) {
+    return false;
+  }
+  if (!fflags->Save("{\n}\n", error)) {
+    std::string undo_error;
+    document->Undo(&undo_error);
+    return false;
+  }
+  // Without its copy, the graphics mode is off.
+  std::error_code failed;
+  std::filesystem::remove(graphics, failed);
+  if (failed) {
+    *error = "Cannot remove " + graphics.string() + ": " + failed.message();
+    return false;
+  }
+  return true;
 }
 
 }  // namespace ui

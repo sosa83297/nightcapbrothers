@@ -1801,6 +1801,56 @@ TEST_F(GraphicsModeTest, DamagedCopyChangesNothing) {
   EXPECT_EQ(document_->Resolution(), "640x480");
 }
 
+TEST_F(GraphicsModeTest, ResetAllKeepsSignInLanguageAndColors) {
+  std::string error;
+  const std::pair<std::string_view, std::string_view> values[] = {
+      {"launcher.language", "pt_BR"},   {"launcher.main_color", "#000000"},
+      {"launcher.second_color", "#613583"}, {"auth.use_libsecret", "true"},
+      {"graphics.backend", "opengl"},   {"overlay.fps", "true"},
+      {"window.fill_screen", "true"},   {"device", "mobile-pixel-7"},
+      {"network.proxy", "127.0.0.1:8080"}};
+  for (const auto& [key, value] : values) {
+    ASSERT_TRUE(document_->Set(key, value, &error)) << key << ": " << error;
+  }
+  ASSERT_TRUE(Pick(kPotatoGraphics));
+  FFlagsDocument fflags(flags_);
+  ASSERT_TRUE(fflags.Load(&error)) << error;
+  std::filesystem::path copy;
+  ASSERT_TRUE(ResetAllSettings(document_.get(), &fflags, &copy, &error))
+      << error;
+
+  EXPECT_EQ(document_->Value("launcher.language"), "pt_BR");
+  EXPECT_EQ(document_->Value("launcher.main_color"), "#000000");
+  EXPECT_EQ(document_->Value("launcher.second_color"), "#613583");
+  EXPECT_EQ(document_->Value("auth.use_libsecret"), "true");
+  const std::set<std::string_view> kept = {
+      "launcher.language", "launcher.main_color", "launcher.second_color",
+      "auth.use_libsecret"};
+  for (const SettingsPage& page : SettingsPages()) {
+    for (const SettingsGroup& group : page.groups) {
+      for (const Setting& setting : group.settings) {
+        if (kept.count(setting.key) == 0) {
+          EXPECT_FALSE(document_->IsChanged(setting)) << setting.key;
+        }
+      }
+    }
+  }
+  EXPECT_EQ(document_->Resolution(), "1280x720");
+  EXPECT_EQ(GraphicsMode(flags_), kMyGraphics);
+  EXPECT_EQ(Flags(), "{\n}\n");
+  for (const char* name :
+       {"config.yaml", "fflags.json", "potato-backup.json"}) {
+    EXPECT_TRUE(std::filesystem::exists(copy / name)) << name;
+  }
+
+  // A second reset keeps the first copy.
+  std::filesystem::path second;
+  ASSERT_TRUE(ResetAllSettings(document_.get(), &fflags, &second, &error))
+      << error;
+  EXPECT_NE(copy, second);
+  EXPECT_TRUE(std::filesystem::exists(copy / "potato-backup.json"));
+}
+
 }  // namespace
 }  // namespace ui
 }  // namespace mocktail

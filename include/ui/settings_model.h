@@ -7,6 +7,7 @@
 #include <functional>
 #include <map>
 #include <optional>
+#include <set>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -31,6 +32,8 @@ enum class SettingKind {
   kColor,
   // A button that puts both launcher colours back.
   kDefaultColors,
+  // A button that puts the settings back to default. See ResetAllSettings.
+  kResetAll,
   kToggle,
   kFrameRate,
   kNumber,
@@ -213,6 +216,10 @@ class SettingsDocument {
 
   bool Reset(const Setting& setting, std::string* error);
 
+  // Resets every setting the window lists, in one save, except the keys in
+  // `keep`. Keys the window does not list are left alone.
+  bool ResetAll(const std::set<std::string_view>& keep, std::string* error);
+
   // Whether a change saved from this document can be taken back.
   bool CanUndo() const { return undo_.has_value(); }
 
@@ -233,6 +240,7 @@ class SettingsDocument {
   // Otherwise an empty `value` is written as an empty text.
   runtime::RuntimeConfigEdit Edit(std::string_view key, std::string_view value,
                                   bool empty_unsets) const;
+  runtime::RuntimeConfigEdit ResetEdit(const Setting& setting) const;
   bool Save(runtime::RuntimeConfigEdit edit, std::string* error);
   std::string DefaultValue(const Setting& setting) const;
   // True for a key that is not a listed switch.
@@ -322,6 +330,13 @@ std::string GraphicsMode(const std::filesystem::path& fflags);
 // while a mode was on are kept.
 bool SetGraphicsMode(std::string_view mode, SettingsDocument* document,
                      FFlagsDocument* fflags, std::string* error);
+
+// Puts the settings and Fast Flags back to default and turns the graphics mode
+// off. The language, the launcher's colours and where the sign-in is kept stay
+// as they are. The old files are first copied to a new folder beside them,
+// whose path goes to `copy`.
+bool ResetAllSettings(SettingsDocument* document, FFlagsDocument* fflags,
+                      std::filesystem::path* copy, std::string* error);
 
 }  // namespace ui
 }  // namespace mocktail
